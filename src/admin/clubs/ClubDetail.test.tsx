@@ -75,6 +75,13 @@ describe('ClubDetail', () => {
     expect(screen.queryByText(/klubbcoacher/i)).not.toBeInTheDocument();
   });
 
+  it('leaves room under the content so the send bar never covers the last row', async () => {
+    renderDetail();
+    const tiles = await screen.findByTestId('club-tiles');
+    // The sticky send bar follows the table; bottom padding keeps space for it.
+    expect(tiles.closest('.pb-24')).not.toBeNull();
+  });
+
   it('keeps tile values on one line and wraps the tiles instead', async () => {
     renderDetail();
     const value = await screen.findByText('2 · Obegränsat');

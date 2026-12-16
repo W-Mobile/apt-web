@@ -76,6 +76,12 @@ describe('TeamDetail', () => {
     mockValidate.mockResolvedValue([]);
   });
 
+  it('leaves room under the content so the send bar never covers the last row', async () => {
+    renderTeam();
+    const heading = await screen.findByRole('heading', { name: 'Spelare' });
+    expect(heading.closest('.pb-24')).not.toBeNull();
+  });
+
   it('shows breadcrumb, team name and counts', async () => {
     renderTeam();
     expect(await screen.findByRole('heading', { name: 'U18' })).toBeInTheDocument();
