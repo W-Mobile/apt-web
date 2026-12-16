@@ -9,6 +9,7 @@ const mockGetClub = vi.fn();
 const mockListMembers = vi.fn();
 const mockListTeams = vi.fn();
 const mockValidate = vi.fn();
+const mockImport = vi.fn();
 
 vi.mock('./club-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./club-api')>()),
@@ -16,6 +17,7 @@ vi.mock('./club-api', async (importOriginal) => ({
   listClubMembers: (...args: unknown[]) => mockListMembers(...args),
   listTeams: (...args: unknown[]) => mockListTeams(...args),
   validateDrafts: (...args: unknown[]) => mockValidate(...args),
+  importDrafts: (...args: unknown[]) => mockImport(...args),
 }));
 
 vi.mock('../contexts/NavigationGuardContext', () => ({
@@ -128,5 +130,27 @@ describe('ClubDetail', () => {
     expect(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Behöver åtgärdas' })).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(2);
     expect(screen.getByText('Hugo Ek')).toBeInTheDocument();
+  });
+
+  it('after an import closes the drawer and opens Personer filtered on Utkast with a banner', async () => {
+    mockImport.mockResolvedValue({ status: 'ok', message: null, unknownTeams: null, createdTeams: null, memberIDs: null, importedCount: 42, needsActionCount: 3 });
+    const user = userEvent.setup();
+    renderDetail();
+    await user.click(await screen.findByRole('button', { name: 'Lägg till personer' }));
+    const text = 'email;first_name;last_name;team\na@x.se;A;B;U18';
+    const file = new File([text], 'lag.csv');
+    Object.defineProperty(file, 'text', { value: async () => text });
+    await user.upload(screen.getByTestId('club-import-input'), file);
+    await user.click(await screen.findByRole('button', { name: 'Importera 1 rad' }));
+
+    expect(await screen.findByText('42 rader importerade · 3 behöver åtgärdas')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Lägg till personer' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('radiogroup', { name: 'Flikar' })).getByRole('radio', { name: /Personer/ })).toHaveAttribute('aria-checked', 'true');
+    expect(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Utkast · 1' })).toHaveClass('bg-[#F24E1E]');
+  });
+
+  it('shows the import banner passed from a team page', async () => {
+    renderDetail('/admin/clubs/c1?tab=people&status=DRAFT&notice=' + encodeURIComponent('5 rader importerade'));
+    expect(await screen.findByText('5 rader importerade')).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ChevronLeft, Pencil, UserPlus } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
@@ -8,6 +8,7 @@ import { ActionNoticeBar } from './ActionNoticeBar';
 import { useDraftChecks } from './useDraftChecks';
 import { useMemberActions } from './useMemberActions';
 import { DraftSender } from './DraftSender';
+import { ClubImportSection, importSummary, type ImportOutcome } from './ClubImportSection';
 import { ClubTeamsTab } from './ClubTeamsTab';
 import { AddPeopleDrawer } from './AddPeopleDrawer';
 import { SegmentedControl, StatTile, primaryButton, secondaryButton } from './club-ui';
@@ -33,7 +34,21 @@ export function ClubDetail() {
   const { checks, byMember, validating, error: checkError } = useDraftChecks(id, members, teams);
   const { busy, notice, setNotice, run } = useMemberActions(reload);
 
+  // A team page passes the import banner along when it sends us to Personer.
+  const passedNotice = searchParams.get('notice');
+  useEffect(() => {
+    if (passedNotice) setNotice({ kind: 'info', text: passedNotice });
+  }, [passedNotice, setNotice]);
+
   const tab: ClubTab = searchParams.get('tab') === 'people' ? 'people' : 'teams';
+
+  function handleImported(outcome: ImportOutcome) {
+    setAdding(false);
+    setFilter({ role: 'all', team: 'all', status: 'DRAFT' });
+    setTab('people');
+    setNotice({ kind: outcome.error ? 'error' : 'info', text: importSummary(outcome) });
+    void reload();
+  }
   function setTab(next: ClubTab) {
     setSearchParams(next === 'teams' ? {} : { tab: next }, { replace: true });
   }
@@ -142,7 +157,16 @@ export function ClubDetail() {
       />
 
       {adding && (
-        <AddPeopleDrawer clubId={club.id} clubName={club.name} teams={teams} onClose={() => setAdding(false)} onChanged={reload} />
+        <AddPeopleDrawer
+          clubId={club.id}
+          clubName={club.name}
+          teams={teams}
+          onClose={() => setAdding(false)}
+          onChanged={reload}
+          importSection={({ role, teamIds }) => (
+            <ClubImportSection clubId={club.id} clubName={club.name} teams={teams} role={role} teamIds={teamIds} onImported={handleImported} />
+          )}
+        />
       )}
 
       {editing && (

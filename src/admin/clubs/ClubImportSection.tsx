@@ -1,0 +1,172 @@
+import { useRef, useState } from 'react';
+import { Download, FileSpreadsheet, X } from 'lucide-react';
+import { ClubRole, IMPORT_BATCH_SIZE, ImportRowInput, Team, importDrafts } from './club-api';
+import { Modal, primaryButton, secondaryButton } from './club-ui';
+import { resultMessage } from './club-utils';
+import { downloadClubTemplate, parseClubFile, type ParsedClubImport } from './parseClubImport';
+import { unknownTeamNames } from './team-utils';
+import { cancelButton } from './TeamNameModal';
+
+export interface ImportOutcome {
+  imported: number;
+  needsAction: number;
+  /** Error code from the chunk that failed (earlier chunks are imported). */
+  error: string | null;
+}
+
+/** Calls adminImportClubDrafts in chunks of IMPORT_BATCH_SIZE and adds up the result. */
+export async function importInChunks(input: {
+  clubID: string;
+  rows: ImportRowInput[];
+  defaultRole: ClubRole;
+  defaultTeamIDs: string[];
+  createMissingTeams: boolean;
+}): Promise<ImportOutcome> {
+  const outcome: ImportOutcome = { imported: 0, needsAction: 0, error: null };
+  for (let i = 0; i < input.rows.length; i += IMPORT_BATCH_SIZE) {
+    try {
+      const res = await importDrafts({ ...input, rows: input.rows.slice(i, i + IMPORT_BATCH_SIZE) });
+      if (res.status === 'error') {
+        outcome.error = res.message ?? 'Okänt fel';
+        break;
+      }
+      outcome.imported += res.importedCount ?? 0;
+      outcome.needsAction += res.needsActionCount ?? 0;
+    } catch (err) {
+      outcome.error = err instanceof Error ? err.message : 'Okänt fel';
+      break;
+    }
+  }
+  return outcome;
+}
+
+/** "42 rader importerade · 3 behöver åtgärdas" (teams spec §3.6). */
+export function importSummary(outcome: ImportOutcome): string {
+  const parts = [outcome.imported === 1 ? '1 rad importerad' : `${outcome.imported} rader importerade`];
+  if (outcome.needsAction) parts.push(`${outcome.needsAction} behöver åtgärdas`);
+  if (outcome.error) parts.push(`importen avbröts: ${resultMessage(outcome.error)}`);
+  return parts.join(' · ');
+}
+
+interface ClubImportSectionProps {
+  clubId: string;
+  clubName: string;
+  teams: Team[];
+  /** The drawer's role and team: used for rows without role/team. */
+  role: ClubRole;
+  teamIds: string[];
+  onImported: (outcome: ImportOutcome) => void;
+}
+
+/**
+ * Importera CSV/Excel in the add drawer. Unknown team names are checked over
+ * every row before the first call, so Avbryt really imports nothing (teams
+ * contract §3.2).
+ */
+export function ClubImportSection({ clubId, clubName, teams, role, teamIds, onImported }: ClubImportSectionProps) {
+  const [file, setFile] = useState<File | null>(null);
+  const [parsed, setParsed] = useState<ParsedClubImport | null>(null);
+  const [unknown, setUnknown] = useState<string[] | null>(null);
+  const [importing, setImporting] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFile(f: File) {
+    setFile(f);
+    setParsed(await parseClubFile(f));
+  }
+
+  function clear() {
+    setFile(null);
+    setParsed(null);
+  }
+
+  async function runImport(createMissingTeams: boolean) {
+    if (!parsed?.rows.length) return;
+    setUnknown(null);
+    setImporting(true);
+    const outcome = await importInChunks({ clubID: clubId, rows: parsed.rows, defaultRole: role, defaultTeamIDs: teamIds, createMissingTeams });
+    setImporting(false);
+    clear();
+    onImported(outcome);
+  }
+
+  function handleImport() {
+    if (!parsed?.rows.length) return;
+    const names = unknownTeamNames(
+      parsed.rows.map((r) => r.team),
+      teams,
+    );
+    if (names.length) setUnknown(names);
+    else void runImport(false);
+  }
+
+  const count = parsed?.rows.length ?? 0;
+  return (
+    <div className="space-y-3 border-t border-stone-800 pt-4">
+      <p className="text-sm font-medium text-white">Importera CSV/Excel</p>
+      {file ? (
+        <div className="flex items-center gap-3 rounded-xl border border-dashed border-stone-700 p-3">
+          <FileSpreadsheet className="w-5 h-5 text-emerald-400 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-white truncate">{file.name}</p>
+            <p className={`text-xs ${parsed?.error ? 'text-red-400' : 'text-stone-500'}`}>{parsed?.error ?? `${count} rader`}</p>
+          </div>
+          <button type="button" aria-label="Ta bort fil" onClick={clear} className="text-stone-500 hover:text-white">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => inputRef.current?.click()} className={`${secondaryButton} w-full`}>
+          Välj fil
+        </button>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".csv,.txt,.xlsx,.xls"
+        className="hidden"
+        data-testid="club-import-input"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleFile(f);
+          e.target.value = '';
+        }}
+      />
+      <p className="text-xs text-stone-500">
+        Kolumner: first_name, last_name, email, role, team. Tränare kan ha flera lag separerade med ; (U16;U18). Rader utan roll
+        eller lag får det som är valt ovan.
+      </p>
+      <button type="button" onClick={() => void downloadClubTemplate()} className="inline-flex items-center gap-1.5 text-xs text-[#F24E1E] hover:text-[#ff6a3d]">
+        <Download className="w-3.5 h-3.5" />Ladda ner mall
+      </button>
+      {parsed && !parsed.error && count > 0 && (
+        <button type="button" onClick={handleImport} disabled={importing} className={`${primaryButton} w-full`}>
+          {importing ? 'Importerar…' : `Importera ${count} ${count === 1 ? 'rad' : 'rader'}`}
+        </button>
+      )}
+
+      {unknown && (
+        <Modal
+          title={`${unknown.length} lag finns inte`}
+          onClose={() => setUnknown(null)}
+          footer={
+            <>
+              <button type="button" onClick={() => setUnknown(null)} className={cancelButton}>Avbryt</button>
+              <button type="button" onClick={() => void runImport(true)} className={primaryButton}>Skapa lag och importera</button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <p className="text-sm text-stone-300">
+              Filen {file?.name} innehåller {unknown.length} lag som inte finns: {unknown.join(', ')}. Skapa dem?
+            </p>
+            <p className="text-xs text-stone-500">
+              Lagen skapas i {clubName}. Skapa dem och importera, eller avbryt och rätta filen. Lagnamn jämförs utan hänsyn till
+              stora och små bokstäver.
+            </p>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
