@@ -4,7 +4,7 @@ import { ClubRole, IMPORT_BATCH_SIZE, ImportRowInput, Team, importDrafts } from 
 import { Modal, primaryButton, secondaryButton } from './club-ui';
 import { resultMessage } from './club-utils';
 import { downloadClubTemplate, parseClubFile, type ParsedClubImport } from './parseClubImport';
-import { unknownTeamNames } from './team-utils';
+import { TEAM_NAME_MAX, unknownTeamNames } from './team-utils';
 import { cancelButton } from './TeamNameModal';
 
 /** Limits for one import (security review): file size and total rows. */
@@ -137,7 +137,11 @@ export function ClubImportSection({ clubId, clubName, teams, role, teamIds, onIm
       parsed.rows.map((r) => r.team),
       teams,
     );
-    if (names.length) setUnknown(names);
+    // The backend rejects the whole import (TEAM_NAME_TOO_LONG) for these.
+    const tooLong = names.filter((n) => n.trim().length > TEAM_NAME_MAX);
+    if (tooLong.length) {
+      setParsed({ ...parsed, rows: [], error: `Lagnamn får vara högst ${TEAM_NAME_MAX} tecken: ${tooLong.join(', ')}. Rätta filen och välj den igen.` });
+    } else if (names.length) setUnknown(names);
     else void runImport(false);
   }
 

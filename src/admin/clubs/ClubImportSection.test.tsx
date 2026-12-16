@@ -159,4 +159,15 @@ describe('ClubImportSection', () => {
     expect(await screen.findByText('Filen har 2001 rader. Max 2000 rader per import.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Importera/ })).not.toBeInTheDocument();
   });
+
+  it('names the teams that are too long instead of offering to create them', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    const long = 'Ett lagnamn som är alldeles för långt';
+    await user.upload(screen.getByTestId('club-import-input'), csvFile(`email;first_name;last_name;team\na@example.com;A;B;${long}\nb@example.com;C;D;Ny`));
+    await user.click(await screen.findByRole('button', { name: 'Importera 2 rader' }));
+    expect(screen.getByText(`Lagnamn får vara högst 30 tecken: ${long}. Rätta filen och välj den igen.`)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockImport).not.toHaveBeenCalled();
+  });
 });
