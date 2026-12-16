@@ -242,7 +242,9 @@ export async function getClub(id: string): Promise<Club | null> {
 }
 
 export async function createClub(input: ClubInput): Promise<Club> {
-  const { data, errors } = await models.Club.create({ ...input });
+  // A new club starts on teams: marking it migrated keeps adminMigrateClubTeams
+  // away from it. Only set on create, never on edit (lead decision).
+  const { data, errors } = await models.Club.create({ ...input, teamsMigratedAt: new Date().toISOString() });
   throwOnErrors(errors);
   if (!data) throw new Error('Inget svar från servern');
   return data;
