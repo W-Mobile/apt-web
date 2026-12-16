@@ -24,12 +24,12 @@ vi.mock('../contexts/NavigationGuardContext', () => ({
   useNavigationGuard: () => ({ navigate: vi.fn(), setDirty: vi.fn() }),
 }));
 
-const club: Club = { id: 'c1', name: 'Ågrens Basketklubb', contactName: null, contactEmail: null, licenseLimit: null, startDate: '2026-09-01', endDate: '2027-05-31', createdAt: '' };
+const club: Club = { id: 'c1', name: 'Test Basketklubb', contactName: null, contactEmail: null, licenseLimit: null, startDate: '2026-09-01', endDate: '2027-05-31', createdAt: '' };
 
 let seq = 0;
 function member(fields: Partial<ClubMember>): ClubMember {
   seq += 1;
-  return { id: `m${seq}`, clubID: 'c1', email: `p${seq}@x.se`, firstName: 'First', lastName: `Last${seq}`, role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, teamIDs: ['u18'], userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
+  return { id: `m${seq}`, clubID: 'c1', email: `p${seq}@example.com`, firstName: 'First', lastName: `Last${seq}`, role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, teamIDs: ['u18'], userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
 }
 
 const teams: Team[] = [
@@ -64,7 +64,7 @@ describe('ClubDetail', () => {
 
   it('shows four stat tiles and no subtitle line', async () => {
     renderDetail();
-    expect(await screen.findByRole('heading', { name: 'Ågrens Basketklubb' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Test Basketklubb' })).toBeInTheDocument();
     const tiles = screen.getByTestId('club-tiles');
     expect(within(tiles).getAllByTestId('stat-tile').map((t) => t.textContent)).toEqual([
       '2 · ObegränsatSpelare',
@@ -120,7 +120,7 @@ describe('ClubDetail', () => {
   });
 
   it('shows the send bar on any tab and jumps to rows that need action', async () => {
-    mockListMembers.mockResolvedValue([member({ status: 'DRAFT', teamIDs: [], firstName: 'Hugo', lastName: 'Ek' }), member({ status: 'DRAFT', teamIDs: ['u16'] })]);
+    mockListMembers.mockResolvedValue([member({ status: 'DRAFT', teamIDs: [], firstName: 'Player', lastName: 'Echo' }), member({ status: 'DRAFT', teamIDs: ['u16'] })]);
     const user = userEvent.setup();
     renderDetail();
     expect(await screen.findByText('2 utkast')).toBeInTheDocument();
@@ -129,7 +129,7 @@ describe('ClubDetail', () => {
     expect(within(screen.getByRole('radiogroup', { name: 'Flikar' })).getByRole('radio', { name: /Personer/ })).toHaveAttribute('aria-checked', 'true');
     expect(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Behöver åtgärdas' })).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(2);
-    expect(screen.getByText('Hugo Ek')).toBeInTheDocument();
+    expect(screen.getByText('Player Echo')).toBeInTheDocument();
   });
 
   it('after an import closes the drawer and opens Personer filtered on Utkast with a banner', async () => {
@@ -137,7 +137,7 @@ describe('ClubDetail', () => {
     const user = userEvent.setup();
     renderDetail();
     await user.click(await screen.findByRole('button', { name: 'Lägg till personer' }));
-    const text = 'email;first_name;last_name;team\na@x.se;A;B;U18';
+    const text = 'email;first_name;last_name;team\na@example.com;A;B;U18';
     const file = new File([text], 'lag.csv');
     Object.defineProperty(file, 'text', { value: async () => text });
     await user.upload(screen.getByTestId('club-import-input'), file);

@@ -20,7 +20,7 @@ function member(fields: Partial<ClubMember>): ClubMember {
   return {
     id: `m${seq}`,
     clubID: 'c1',
-    email: `p${seq}@x.se`,
+    email: `p${seq}@example.com`,
     firstName: 'First',
     lastName: 'Last',
     role: 'PLAYER',
@@ -72,11 +72,11 @@ describe('local draft checks', () => {
 
   it('flags required fields, invalid email and the second duplicate', () => {
     const teams = [{ id: 'u16', name: 'U16' }];
-    const coach = member({ role: 'COACH', email: 'coach@x.se' });
+    const coach = member({ role: 'COACH', email: 'coach@example.com' });
     const empty = member({ firstName: ' ', email: '', teamIDs: ['u16'] });
-    const invalid = member({ email: 'omar.haddad@outlook', teamIDs: ['u16'] });
-    const first = member({ email: 'maja@x.se', teamIDs: ['u16'] });
-    const dup = member({ email: 'MAJA@x.se', teamIDs: ['u16'] });
+    const invalid = member({ email: 'playerb@example', teamIDs: ['u16'] });
+    const first = member({ email: 'maja@example.com', teamIDs: ['u16'] });
+    const dup = member({ email: 'MAJA@example.com', teamIDs: ['u16'] });
     const checks = localDraftChecks([coach, empty, invalid, first, dup], teams);
 
     expect(codes(checks, coach.id)).toEqual([]);
@@ -122,7 +122,7 @@ describe('send planning', () => {
   ];
 
   it('sends drafts without errors, selected rows or all', () => {
-    const coach = member({ role: 'COACH', email: 'jonas@x.se', teamIDs: ['u18'] });
+    const coach = member({ role: 'COACH', email: 'coach2@example.com', teamIDs: ['u18'] });
     const p1 = member({ teamIDs: ['u18'] });
     const p2 = member({ teamIDs: ['u18'] });
     const broken = member({ email: 'bad', teamIDs: ['u18'] });
@@ -140,14 +140,14 @@ describe('send planning', () => {
 
   it('groups the send per team and flags teams that end up without coach', () => {
     const sentCoach = member({ role: 'COACH', status: 'JOINED', teamIDs: ['herr'] });
-    const ida = member({ role: 'COACH', teamIDs: ['herr', 'u18'] });
+    const coach4 = member({ role: 'COACH', teamIDs: ['herr', 'u18'] });
     const loner = member({ role: 'COACH', teamIDs: [] });
     const herr1 = member({ teamIDs: ['herr'] });
     const u18a = member({ teamIDs: ['u18'] });
     const dam1 = member({ teamIDs: ['dam'] });
-    const plan = { coaches: [ida, loner], players: [herr1, u18a, dam1] };
+    const plan = { coaches: [coach4, loner], players: [herr1, u18a, dam1] };
 
-    expect(groupSendByTeam(plan, [sentCoach, ida, loner, herr1, u18a, dam1], teams)).toEqual([
+    expect(groupSendByTeam(plan, [sentCoach, coach4, loner, herr1, u18a, dam1], teams)).toEqual([
       { teamId: 'herr', name: 'Herr A', coaches: 1, players: 1, missingCoach: false },
       { teamId: 'u18', name: 'U18', coaches: 1, players: 1, missingCoach: false },
       { teamId: 'dam', name: 'Dam A', coaches: 0, players: 1, missingCoach: true },
@@ -161,10 +161,10 @@ describe('send planning', () => {
   });
 
   it('writes the confirmation title in Swedish', () => {
-    expect(sendSummary(2, 18, 'Ågrens Basketklubb')).toBe('Skicka 2 tränar- och 18 spelarinbjudningar till Ågrens Basketklubb?');
-    expect(sendSummary(1, 0, 'Ågrens Basketklubb')).toBe('Skicka 1 tränarinbjudan till Ågrens Basketklubb?');
-    expect(sendSummary(2, 0, 'Ågrens Basketklubb')).toBe('Skicka 2 tränarinbjudningar till Ågrens Basketklubb?');
-    expect(sendSummary(0, 1, 'Ågrens Basketklubb')).toBe('Skicka 1 spelarinbjudan till Ågrens Basketklubb?');
+    expect(sendSummary(2, 18, 'Test Basketklubb')).toBe('Skicka 2 tränar- och 18 spelarinbjudningar till Test Basketklubb?');
+    expect(sendSummary(1, 0, 'Test Basketklubb')).toBe('Skicka 1 tränarinbjudan till Test Basketklubb?');
+    expect(sendSummary(2, 0, 'Test Basketklubb')).toBe('Skicka 2 tränarinbjudningar till Test Basketklubb?');
+    expect(sendSummary(0, 1, 'Test Basketklubb')).toBe('Skicka 1 spelarinbjudan till Test Basketklubb?');
   });
 
   it('translates team codes', () => {

@@ -15,9 +15,9 @@ vi.mock('./club-api', async (importOriginal) => ({
 
 const existing: Club = {
   id: 'c1',
-  name: 'Kvarnby Basket',
-  contactName: 'Petra Nyberg',
-  contactEmail: 'petra@kvarnbybasket.se',
+  name: 'Test Basketklubb',
+  contactName: 'Contact Person',
+  contactEmail: 'contact@example.com',
   licenseLimit: 50,
   startDate: '2026-09-01',
   endDate: '2027-08-31',
@@ -33,7 +33,7 @@ describe('ClubFormModal', () => {
     const user = userEvent.setup();
     render(<ClubFormModal club={null} onClose={vi.fn()} onSaved={onSaved} />);
 
-    await user.type(screen.getByLabelText('Klubbnamn'), 'Kvarnby Basket');
+    await user.type(screen.getByLabelText('Klubbnamn'), 'Test Basketklubb');
     await user.type(screen.getByLabelText('Antal spelarlicenser'), '50');
     await user.type(screen.getByLabelText('Startdatum'), '2026-09-01');
     await user.type(screen.getByLabelText('Slutdatum'), '2027-08-31');
@@ -41,7 +41,7 @@ describe('ClubFormModal', () => {
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(mockCreateClub).toHaveBeenCalledWith({
-      name: 'Kvarnby Basket',
+      name: 'Test Basketklubb',
       contactName: null,
       contactEmail: null,
       licenseLimit: 50,

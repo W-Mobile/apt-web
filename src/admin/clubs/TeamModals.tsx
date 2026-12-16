@@ -94,7 +94,7 @@ export function AddCoachesModal({
   );
 }
 
-/** "Elias Nordström och Omar Haddad" (max three names, then a count). */
+/** "Player Alpha och Player Bravo" (max three names, then a count). */
 export function joinNames(people: ClubMember[]): string {
   const names = people.map(fullName);
   if (names.length > 3) return `${names.length} spelare`;

@@ -14,7 +14,7 @@ vi.mock('./club-api', async (importOriginal) => ({
 let seq = 0;
 function member(fields: Partial<ClubMember>): ClubMember {
   seq += 1;
-  return { id: `m${seq}`, clubID: 'c1', email: `p${seq}@x.se`, firstName: 'First', lastName: `Last${seq}`, role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, teamIDs: [], userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
+  return { id: `m${seq}`, clubID: 'c1', email: `p${seq}@example.com`, firstName: 'First', lastName: `Last${seq}`, role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, teamIDs: [], userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
 }
 
 const teams: Team[] = [
@@ -26,11 +26,11 @@ const teams: Team[] = [
 const coach = (first: string, last: string, teamIDs: string[]) => member({ role: 'COACH', firstName: first, lastName: last, teamIDs });
 
 const members = [
-  coach('Andreas', 'Ågren', ['herr', 'u18']),
-  coach('Jonas', 'Ek', ['u18']),
-  coach('Sara', 'Lind', ['u18']),
-  coach('Ida', 'Persson', ['u18']),
-  coach('Olle', 'Berg', ['u18']),
+  coach('Coach', 'One', ['herr', 'u18']),
+  coach('Coach', 'Two', ['u18']),
+  coach('Coach', 'Three', ['u18']),
+  coach('Coach', 'Four', ['u18']),
+  coach('Coach', 'Five', ['u18']),
   member({ teamIDs: ['herr'] }),
   member({ teamIDs: ['u18'], status: 'INVITED' }),
   member({ teamIDs: ['u18'], status: 'DRAFT' }),
@@ -51,7 +51,7 @@ describe('ClubTeamsTab', () => {
     render(<ClubTeamsTab clubId="c1" members={members} teams={teams} onChanged={vi.fn()} onOpenTeam={vi.fn()} />);
 
     const herr = card('Herr A');
-    expect(within(herr).getByText('Andreas Ågren')).toBeInTheDocument();
+    expect(within(herr).getByText('Coach One')).toBeInTheDocument();
     expect(within(herr).getByText('1 spelare')).toBeInTheDocument();
 
     const u18 = card('U18');

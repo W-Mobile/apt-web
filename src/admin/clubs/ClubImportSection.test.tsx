@@ -26,13 +26,13 @@ const okResult = (imported: number, needsAction = 0): ImportResult => ({
   needsActionCount: needsAction,
 });
 
-function csvFile(text: string, name = 'agrens-2027.csv'): File {
+function csvFile(text: string, name = 'test-2027.csv'): File {
   const file = new File([text], name, { type: 'text/csv' });
   Object.defineProperty(file, 'text', { value: async () => text });
   return file;
 }
 
-const row = (i: number) => ({ email: `p${i}@x.se`, firstName: 'A', lastName: 'B', role: '', team: '' });
+const row = (i: number) => ({ email: `p${i}@example.com`, firstName: 'A', lastName: 'B', role: '', team: '' });
 
 describe('importInChunks', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -66,7 +66,7 @@ describe('ClubImportSection', () => {
 
   function renderSection() {
     const onImported = vi.fn();
-    render(<ClubImportSection clubId="c1" clubName="Ågrens Basketklubb" teams={teams} role="PLAYER" teamIds={['u16']} onImported={onImported} />);
+    render(<ClubImportSection clubId="c1" clubName="Test Basketklubb" teams={teams} role="PLAYER" teamIds={['u16']} onImported={onImported} />);
     return onImported;
   }
 
@@ -74,15 +74,15 @@ describe('ClubImportSection', () => {
     mockImport.mockResolvedValue(okResult(2, 1));
     const user = userEvent.setup();
     const onImported = renderSection();
-    await user.upload(screen.getByTestId('club-import-input'), csvFile('email;first_name;last_name;team\na@x.se;A;B;u18\nb@x.se;C;D;'));
+    await user.upload(screen.getByTestId('club-import-input'), csvFile('email;first_name;last_name;team\na@example.com;A;B;u18\nb@example.com;C;D;'));
     await user.click(await screen.findByRole('button', { name: 'Importera 2 rader' }));
 
     await waitFor(() =>
       expect(mockImport).toHaveBeenCalledWith({
         clubID: 'c1',
         rows: [
-          { email: 'a@x.se', firstName: 'A', lastName: 'B', role: '', team: 'u18' },
-          { email: 'b@x.se', firstName: 'C', lastName: 'D', role: '', team: '' },
+          { email: 'a@example.com', firstName: 'A', lastName: 'B', role: '', team: 'u18' },
+          { email: 'b@example.com', firstName: 'C', lastName: 'D', role: '', team: '' },
         ],
         defaultRole: 'PLAYER',
         defaultTeamIDs: ['u16'],
@@ -95,11 +95,11 @@ describe('ClubImportSection', () => {
   it('asks before creating unknown teams and imports nothing on cancel', async () => {
     const user = userEvent.setup();
     const onImported = renderSection();
-    await user.upload(screen.getByTestId('club-import-input'), csvFile('email;first_name;last_name;team\na@x.se;A;B;Dam B\nb@x.se;C;D;u14;\nc@x.se;E;F;DAM B'));
+    await user.upload(screen.getByTestId('club-import-input'), csvFile('email;first_name;last_name;team\na@example.com;A;B;Dam B\nb@example.com;C;D;u14;\nc@example.com;E;F;DAM B'));
     await user.click(await screen.findByRole('button', { name: 'Importera 3 rader' }));
 
     const dialog = screen.getByRole('dialog', { name: '2 lag finns inte' });
-    expect(within(dialog).getByText('Filen agrens-2027.csv innehåller 2 lag som inte finns: Dam B, u14. Skapa dem?')).toBeInTheDocument();
+    expect(within(dialog).getByText('Filen test-2027.csv innehåller 2 lag som inte finns: Dam B, u14. Skapa dem?')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Avbryt' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('ClubImportSection', () => {
     mockImport.mockResolvedValue(okResult(1));
     const user = userEvent.setup();
     renderSection();
-    await user.upload(screen.getByTestId('club-import-input'), csvFile('email;first_name;last_name;team\na@x.se;A;B;U14'));
+    await user.upload(screen.getByTestId('club-import-input'), csvFile('email;first_name;last_name;team\na@example.com;A;B;U14'));
     await user.click(await screen.findByRole('button', { name: 'Importera 1 rad' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Skapa lag och importera' }));
     await waitFor(() => expect(mockImport).toHaveBeenCalledWith(expect.objectContaining({ createMissingTeams: true })));
@@ -120,7 +120,7 @@ describe('ClubImportSection', () => {
   it('shows a parse error for a file without the required columns', async () => {
     const user = userEvent.setup();
     renderSection();
-    await user.upload(screen.getByTestId('club-import-input'), csvFile('email;role\na@x.se;coach'));
+    await user.upload(screen.getByTestId('club-import-input'), csvFile('email;role\na@example.com;coach'));
     expect(await screen.findByText(/saknar kolumnerna/)).toBeInTheDocument();
   });
 });

@@ -192,7 +192,7 @@ export function sendBatches(ids: string[], size: number = SEND_BATCH_SIZE): stri
   return batches;
 }
 
-/** "Skicka 2 tränar- och 18 spelarinbjudningar till Ågrens Basketklubb?" */
+/** "Skicka 2 tränar- och 18 spelarinbjudningar till Test Basketklubb?" */
 export function sendSummary(coachCount: number, playerCount: number, clubName: string): string {
   let text: string;
   if (coachCount && playerCount) text = `${coachCount} tränar- och ${playerCount} spelarinbjudningar`;

@@ -30,7 +30,7 @@ function draftFrom(input: { email: string; firstName: string; lastName: string; 
 
 function renderDrawer(props: Partial<Parameters<typeof AddPeopleDrawer>[0]> = {}) {
   const onChanged = vi.fn().mockResolvedValue(undefined);
-  render(<AddPeopleDrawer clubId="c1" clubName="Ågrens Basketklubb" teams={teams} onClose={vi.fn()} onChanged={onChanged} {...props} />);
+  render(<AddPeopleDrawer clubId="c1" clubName="Test Basketklubb" teams={teams} onClose={vi.fn()} onChanged={onChanged} {...props} />);
   return { onChanged, drawer: screen.getByRole('dialog', { name: 'Lägg till personer' }) };
 }
 
@@ -53,7 +53,7 @@ describe('AddPeopleDrawer', () => {
     const { drawer } = renderDrawer();
     expect(within(drawer).getByRole('radio', { name: 'Spelare' })).toHaveAttribute('aria-checked', 'true');
 
-    await fillPerson(user, drawer, 'melvin@x.se', 'Melvin', 'Sjöberg');
+    await fillPerson(user, drawer, 'playerd@example.com', 'Player', 'Delta');
     expect(within(drawer).getByText('Välj lag.')).toBeInTheDocument();
     expect(mockCreateDraft).not.toHaveBeenCalled();
   });
@@ -63,21 +63,21 @@ describe('AddPeopleDrawer', () => {
     const { drawer, onChanged } = renderDrawer();
     await user.selectOptions(within(drawer).getByLabelText('Lag'), 'u16');
 
-    await fillPerson(user, drawer, 'melvin@x.se', 'Melvin', 'Sjöberg');
+    await fillPerson(user, drawer, 'playerd@example.com', 'Player', 'Delta');
     await waitFor(() =>
-      expect(mockCreateDraft).toHaveBeenCalledWith({ clubID: 'c1', email: 'melvin@x.se', firstName: 'Melvin', lastName: 'Sjöberg', role: 'PLAYER', teamIDs: ['u16'] }),
+      expect(mockCreateDraft).toHaveBeenCalledWith({ clubID: 'c1', email: 'playerd@example.com', firstName: 'Player', lastName: 'Delta', role: 'PLAYER', teamIDs: ['u16'] }),
     );
     expect(onChanged).toHaveBeenCalled();
     expect(within(drawer).getByLabelText('E-post')).toHaveValue('');
     expect(within(drawer).getByLabelText('Lag')).toHaveValue('u16');
 
-    await fillPerson(user, drawer, 'alva@x.se', 'Alva', 'Strand');
+    await fillPerson(user, drawer, 'playerg@example.com', 'Player', 'Golf');
     await waitFor(() => expect(mockCreateDraft).toHaveBeenLastCalledWith(expect.objectContaining({ role: 'PLAYER', teamIDs: ['u16'] })));
 
     const added = within(drawer).getByRole('list', { name: 'Tillagda nu' });
     expect(within(drawer).getByText('Tillagda nu · 2')).toBeInTheDocument();
-    expect(within(added).getByText('Melvin Sjöberg')).toBeInTheDocument();
-    expect(within(added).getByText('melvin@x.se · U16')).toBeInTheDocument();
+    expect(within(added).getByText('Player Delta')).toBeInTheDocument();
+    expect(within(added).getByText('playerd@example.com · U16')).toBeInTheDocument();
   });
 
   it('preselects the team and role it was opened with', () => {
@@ -93,12 +93,12 @@ describe('AddPeopleDrawer', () => {
     await user.click(within(drawer).getByRole('radio', { name: 'Tränare' }));
     expect(within(drawer).getByText(/En tränare utan lag kan bjudas in/)).toBeInTheDocument();
 
-    await fillPerson(user, drawer, 'sara@x.se', 'Sara', 'Lind');
+    await fillPerson(user, drawer, 'coach3@example.com', 'Coach', 'Three');
     await waitFor(() => expect(mockCreateDraft).toHaveBeenLastCalledWith(expect.objectContaining({ role: 'COACH', teamIDs: [] })));
 
     await user.click(within(drawer).getByRole('checkbox', { name: 'U16' }));
     await user.click(within(drawer).getByRole('checkbox', { name: 'U18' }));
-    await fillPerson(user, drawer, 'ida@x.se', 'Ida', 'Persson');
+    await fillPerson(user, drawer, 'coach4@example.com', 'Coach', 'Four');
     await waitFor(() => expect(mockCreateDraft).toHaveBeenLastCalledWith(expect.objectContaining({ role: 'COACH', teamIDs: ['u16', 'u18'] })));
   });
 

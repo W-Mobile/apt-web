@@ -20,7 +20,7 @@ function member(fields: Partial<ClubMember>): ClubMember {
   return {
     id: `m${seq}`,
     clubID: 'c1',
-    email: `p${seq}@x.se`,
+    email: `p${seq}@example.com`,
     firstName: 'First',
     lastName: `Last${seq}`,
     role: 'PLAYER',
@@ -63,15 +63,15 @@ describe('team names', () => {
 
 describe('team membership', () => {
   it('lists active coaches and non-removed players of a team', () => {
-    const sara = member({ role: 'COACH', status: 'INVITED', teamIDs: ['u16'] });
+    const coach3 = member({ role: 'COACH', status: 'INVITED', teamIDs: ['u16'] });
     const draftCoach = member({ role: 'COACH', status: 'DRAFT', teamIDs: ['u16'] });
     const gone = member({ role: 'COACH', status: 'REMOVED', teamIDs: [] });
     const p1 = member({ teamIDs: ['u16'] });
     const p2 = member({ teamIDs: ['u18'] });
     const removed = member({ status: 'REMOVED', teamIDs: ['u16'] });
-    const all = [sara, draftCoach, gone, p1, p2, removed];
+    const all = [coach3, draftCoach, gone, p1, p2, removed];
 
-    expect(coachesOfTeam('u16', all).map((m) => m.id)).toEqual([sara.id]);
+    expect(coachesOfTeam('u16', all).map((m) => m.id)).toEqual([coach3.id]);
     expect(playersOfTeam('u16', all).map((m) => m.id)).toEqual([p1.id]);
   });
 
