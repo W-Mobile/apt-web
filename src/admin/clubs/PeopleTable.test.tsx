@@ -10,6 +10,8 @@ const mockRemoveMember = vi.fn();
 const mockResend = vi.fn();
 const mockDeleteDrafts = vi.fn();
 const mockUpdateName = vi.fn();
+const mockSetCoachTeams = vi.fn();
+const mockUpdateDraft = vi.fn();
 
 vi.mock('./club-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./club-api')>()),
@@ -18,6 +20,8 @@ vi.mock('./club-api', async (importOriginal) => ({
   resendInvitation: (...args: unknown[]) => mockResend(...args),
   deleteDrafts: (...args: unknown[]) => mockDeleteDrafts(...args),
   updateMemberName: (...args: unknown[]) => mockUpdateName(...args),
+  setCoachTeams: (...args: unknown[]) => mockSetCoachTeams(...args),
+  updateDraft: (...args: unknown[]) => mockUpdateDraft(...args),
 }));
 
 const club: Club = { id: 'c1', name: 'Ågrens Basketklubb', contactName: null, contactEmail: null, licenseLimit: null, startDate: '2026-09-01', endDate: '2027-05-31', createdAt: '' };
@@ -138,6 +142,7 @@ describe('PeopleTable (team page)', () => {
     const row = screen.getByText('Melvin Sjöberg').closest('tr')!;
     expect(within(row).getByText('Utkast')).toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: 'Åtgärder för d1@x.se' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Redigera', 'Flytta till lag', 'Ta bort']);
     await user.click(screen.getByRole('menuitem', { name: 'Ta bort' }));
     await waitFor(() => expect(mockDeleteDrafts).toHaveBeenCalledWith(['d1']));
   });
@@ -151,5 +156,116 @@ describe('PeopleTable (team page)', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ta bort' }));
     await waitFor(() => expect(mockDeleteDrafts).toHaveBeenCalledWith(['d1']));
     expect(mockRemoveMember).toHaveBeenCalledWith('elias');
+  });
+});
+
+describe('PeopleTable (coaches, club mode)', () => {
+  const allTeams: Team[] = [...teams, { id: 'dam', clubID: 'c1', name: 'Dam A', createdAt: '' }];
+  const andreas = member({ id: 'andreas', firstName: 'Andreas', lastName: 'Ågren', role: 'COACH', teamIDs: ['herr', 'u18'] });
+  const jonas = member({ id: 'jonas', firstName: 'Jonas', lastName: 'Ek', role: 'COACH', teamIDs: ['u18'] });
+  const idaDraft = member({ id: 'ida', firstName: 'Ida', lastName: 'Persson', role: 'COACH', status: 'DRAFT', teamIDs: [] });
+  const people = [andreas, jonas, idaDraft, elias];
+
+  function ClubHarness() {
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    return (
+      <PeopleTable
+        club={club}
+        rows={people}
+        members={people}
+        teams={allTeams}
+        checks={new Map()}
+        selected={selected}
+        onSelectedChange={setSelected}
+        run={run}
+        busy={false}
+        onChanged={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSetCoachTeams.mockResolvedValue(ok);
+    mockRemoveMember.mockResolvedValue(ok);
+  });
+
+  it('edits the teams of a coach', async () => {
+    const user = userEvent.setup();
+    render(<ClubHarness />);
+    await user.click(screen.getByRole('button', { name: 'Åtgärder för andreas@x.se' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Ändra lag', 'Redigera namn', 'Ta bort från klubben']);
+    await user.click(screen.getByRole('menuitem', { name: 'Ändra lag' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Lag för Andreas Ågren' });
+    expect(within(dialog).getByText('Tränaren ser spelarna i alla lag som är valda.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('checkbox', { name: /Herr A/ })).toBeChecked();
+    expect(within(dialog).getByText('1 spelare · även Jonas Ek')).toBeInTheDocument();
+    expect(within(dialog).getByText('0 spelare · saknar tränare')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('checkbox', { name: /Herr A/ }));
+    await user.click(within(dialog).getByRole('checkbox', { name: /Dam A/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(mockSetCoachTeams).toHaveBeenCalledWith('andreas', ['u18', 'dam']));
+  });
+
+  it('removes a coach from the club without asking for reassignment', async () => {
+    const user = userEvent.setup();
+    render(<ClubHarness />);
+    await user.click(screen.getByRole('button', { name: 'Åtgärder för jonas@x.se' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Ta bort från klubben' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Ta bort Jonas Ek från klubben?' });
+    expect(within(dialog).getByText('Jonas tas bort från U18 och får inte längre se spelarnas träning. Spelarna stannar i laget.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Efter detta har U18 kvar 1 tränare (Andreas Ågren).')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Ta bort från klubben' }));
+    await waitFor(() => expect(mockRemoveMember).toHaveBeenCalledWith('jonas'));
+  });
+
+  it('warns when a team is left without coach', async () => {
+    const user = userEvent.setup();
+    render(<ClubHarness />);
+    await user.click(screen.getByRole('button', { name: 'Åtgärder för andreas@x.se' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Ta bort från klubben' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ta bort Andreas Ågren från klubben?' });
+    expect(within(dialog).getByText('Efter detta saknar Herr A tränare.')).toBeInTheDocument();
+  });
+
+  it('adds selected coaches to a team, keeping their other teams', async () => {
+    const user = userEvent.setup();
+    render(<ClubHarness />);
+    await user.click(screen.getByLabelText('Markera jonas@x.se'));
+    await user.click(screen.getByLabelText('Markera ida@x.se'));
+    const bar = screen.getByRole('toolbar', { name: 'Markerade' });
+    expect(within(bar).queryByRole('button', { name: 'Flytta till lag' })).not.toBeInTheDocument();
+    await user.click(within(bar).getByRole('button', { name: 'Lägg till i lag' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Lägg till 2 tränare i lag' });
+    await user.selectOptions(within(dialog).getByLabelText('Lag'), 'dam');
+    await user.click(within(dialog).getByRole('button', { name: 'Lägg till' }));
+    await waitFor(() => expect(mockSetCoachTeams).toHaveBeenCalledWith('jonas', ['u18', 'dam']));
+    expect(mockSetCoachTeams).toHaveBeenCalledWith('ida', ['dam']);
+  });
+
+  it('offers Ändra lag and Ta bort on a coach draft', async () => {
+    const user = userEvent.setup();
+    render(<ClubHarness />);
+    await user.click(screen.getByRole('button', { name: 'Åtgärder för ida@x.se' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Redigera', 'Ändra lag', 'Ta bort']);
+  });
+
+  it('edits a draft row', async () => {
+    mockUpdateDraft.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<ClubHarness />);
+    await user.click(screen.getByRole('button', { name: 'Åtgärder för ida@x.se' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Redigera' }));
+    const dialog = screen.getByRole('dialog', { name: 'Redigera utkast' });
+    const email = within(dialog).getByLabelText('E-post');
+    await user.clear(email);
+    await user.type(email, 'ida.persson@outlook.com');
+    await user.click(within(dialog).getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(mockUpdateDraft).toHaveBeenCalledWith('ida', { email: 'ida.persson@outlook.com', firstName: 'Ida', lastName: 'Persson' }));
   });
 });

@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import type { ClubMember, Team } from './club-api';
 import { Modal, inputClass, primaryButton } from './club-ui';
 import { fullName } from './club-utils';
-import { teamIdsOf } from './team-utils';
+import { coachesOfTeam, isInTeam, teamIdsOf, teamStats } from './team-utils';
 import { cancelButton } from './TeamNameModal';
 
 const STATUS_LABEL: Record<string, string> = { DRAFT: 'Utkast', INVITED: 'Inbjuden', JOINED: 'Ansluten', DECLINED: 'Tackat nej' };
@@ -164,9 +164,11 @@ export function ConfirmModal({
   onCancel,
   onConfirm,
   danger = true,
+  children,
 }: {
   title: string;
   message?: string;
+  children?: ReactNode;
   confirmLabel: string;
   onCancel: () => void;
   onConfirm: () => void;
@@ -190,6 +192,7 @@ export function ConfirmModal({
       }
     >
       {message && <p className="text-sm text-stone-400">{message}</p>}
+      {children}
     </Modal>
   );
 }
@@ -259,6 +262,200 @@ export function DeleteTeamModal({
           <p className="text-sm text-stone-400">Laget har inga spelare.</p>
         )}
         <p className="text-xs text-stone-500">Tränarna stannar i klubben. Ett lag utan spelare tas bort direkt efter en bekräftelse.</p>
+      </div>
+    </Modal>
+  );
+}
+
+/** "U16, U18 och Dam A" */
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} och ${items[items.length - 1]}`;
+}
+
+/** "Ändra lag för tränare" (design view 10): replaces the coach's teams. */
+export function EditCoachTeamsModal({
+  coach,
+  members,
+  teams,
+  onCancel,
+  onConfirm,
+}: {
+  coach: ClubMember;
+  members: ClubMember[];
+  teams: Team[];
+  onCancel: () => void;
+  onConfirm: (teamIds: string[]) => void;
+}) {
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(teamIdsOf(coach)));
+  return (
+    <Modal
+      title={`Lag för ${fullName(coach)}`}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className={cancelButton}>Avbryt</button>
+          <button type="button" onClick={() => onConfirm(teams.filter((t) => chosen.has(t.id)).map((t) => t.id))} className={primaryButton}>
+            Spara
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-sm text-stone-400">Tränaren ser spelarna i alla lag som är valda.</p>
+        <ul className="space-y-1.5">
+          {teams.map((t) => {
+            const stats = teamStats(t.id, members);
+            const others = stats.coaches.filter((c) => c.id !== coach.id).map(fullName);
+            const onTeam = isInTeam(coach, t.id);
+            let who = '';
+            if (others.length) who = onTeam ? `även ${others.join(', ')}` : others.join(', ');
+            else if (!onTeam) who = 'saknar tränare';
+            return (
+              <li key={t.id}>
+                <label className="flex items-center gap-3 rounded-xl border border-stone-700 px-3 py-2 cursor-pointer hover:bg-stone-800/60">
+                  <input
+                    type="checkbox"
+                    checked={chosen.has(t.id)}
+                    onChange={() => setChosen((s) => toggled(s, t.id))}
+                    className="w-4 h-4 accent-[#F24E1E]"
+                  />
+                  <span className="flex-1">
+                    <span className="block text-sm text-white">{t.name}</span>
+                    <span className="block text-xs text-stone-400">{[`${stats.playerCount} spelare`, who].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * "Ta bort tränare från klubben" (design view 13). No reassignment: the
+ * coach's teams simply lose that coach.
+ */
+export function RemoveCoachFromClubModal({
+  coach,
+  members,
+  teams,
+  onCancel,
+  onConfirm,
+}: {
+  coach: ClubMember;
+  members: ClubMember[];
+  teams: Team[];
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const coachTeams = teams.filter((t) => isInTeam(coach, t.id));
+  return (
+    <ConfirmModal
+      title={`Ta bort ${fullName(coach)} från klubben?`}
+      confirmLabel="Ta bort från klubben"
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      <div className="space-y-2 text-sm text-stone-400">
+        <p>
+          {coachTeams.length
+            ? `${coach.firstName} tas bort från ${joinList(coachTeams.map((t) => t.name))} och får inte längre se spelarnas träning. Spelarna stannar i laget.`
+            : `${coach.firstName} är inte med i något lag.`}
+        </p>
+        {coachTeams.map((t) => {
+          const left = coachesOfTeam(t.id, members).filter((c) => c.id !== coach.id);
+          return (
+            <p key={t.id} className={left.length ? '' : 'text-amber-300'}>
+              {left.length
+                ? `Efter detta har ${t.name} kvar ${left.length} tränare (${left.map(fullName).join(', ')}).`
+                : `Efter detta saknar ${t.name} tränare.`}
+            </p>
+          );
+        })}
+        <p>{coach.firstName} behåller sitt eget konto och sin egen träning.</p>
+      </div>
+    </ConfirmModal>
+  );
+}
+
+/** Bulk "Lägg till i lag" for coaches. */
+export function AddToTeamModal({
+  count,
+  teams,
+  onCancel,
+  onConfirm,
+}: {
+  count: number;
+  teams: Team[];
+  onCancel: () => void;
+  onConfirm: (teamId: string) => void;
+}) {
+  const [target, setTarget] = useState('');
+  return (
+    <Modal
+      title={`Lägg till ${count} tränare i lag`}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className={cancelButton}>Avbryt</button>
+          <button type="button" disabled={!target} onClick={() => onConfirm(target)} className={primaryButton}>Lägg till</button>
+        </>
+      }
+    >
+      <label htmlFor="add-to-team" className="block text-sm text-stone-300 mb-1">Lag</label>
+      <select id="add-to-team" value={target} onChange={(e) => setTarget(e.target.value)} className={inputClass}>
+        <option value="">Välj lag</option>
+        {teams.map((t) => (
+          <option key={t.id} value={t.id}>{t.name}</option>
+        ))}
+      </select>
+      <p className="text-xs text-stone-500 mt-2">Tränarna behåller sina andra lag.</p>
+    </Modal>
+  );
+}
+
+/** Edit e-mail and name of a draft row. */
+export function EditDraftModal({
+  draft,
+  onCancel,
+  onConfirm,
+}: {
+  draft: ClubMember;
+  onCancel: () => void;
+  onConfirm: (patch: { email: string; firstName: string; lastName: string }) => void;
+}) {
+  const [email, setEmail] = useState(draft.email);
+  const [firstName, setFirstName] = useState(draft.firstName);
+  const [lastName, setLastName] = useState(draft.lastName);
+  return (
+    <Modal
+      title="Redigera utkast"
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className={cancelButton}>Avbryt</button>
+          <button type="button" onClick={() => onConfirm({ email, firstName, lastName })} className={primaryButton}>Spara</button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <div>
+          <label htmlFor="draft-edit-email" className="block text-sm text-stone-300 mb-1">E-post</label>
+          <input id="draft-edit-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label htmlFor="draft-edit-first" className="block text-sm text-stone-300 mb-1">Förnamn</label>
+            <input id="draft-edit-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="draft-edit-last" className="block text-sm text-stone-300 mb-1">Efternamn</label>
+            <input id="draft-edit-last" value={lastName} onChange={(e) => setLastName(e.target.value)} className={inputClass} />
+          </div>
+        </div>
       </div>
     </Modal>
   );

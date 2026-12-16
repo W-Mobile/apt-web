@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRightLeft, Mail, Pencil, Trash2, UserMinus } from 'lucide-react';
+import { ArrowRightLeft, Mail, Pencil, Trash2, UserMinus, Users } from 'lucide-react';
 import {
   Club,
   ClubMember,
@@ -10,13 +10,23 @@ import {
   movePlayers,
   removeMember,
   resendInvitation,
+  setCoachTeams,
   updateDraft,
   updateMemberName,
 } from './club-api';
 import { EditNameModal } from './ClubMemberModals';
 import { RolePill, RowMenu, StatusPill, TeamChip, inputClass, type RowMenuItem } from './club-ui';
 import { checkLabel, fullName } from './club-utils';
-import { ConfirmModal, MovePlayersModal, teamNames } from './TeamModals';
+import {
+  AddToTeamModal,
+  ConfirmModal,
+  EditCoachTeamsModal,
+  EditDraftModal,
+  MovePlayersModal,
+  RemoveCoachFromClubModal,
+  teamNames,
+} from './TeamModals';
+import { teamIdsOf } from './team-utils';
 
 export type RunAction = (action: () => Promise<OperationResult | void>, successText: string) => Promise<void>;
 
@@ -48,14 +58,19 @@ function formatDateTime(iso: string | null): string {
  * §3.4–3.5): checkbox, name, e-mail, status, last activity, row menu, and a
  * bulk bar for the selected rows.
  */
-export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, onSelectedChange, run, busy }: PeopleTableProps) {
+export function PeopleTable({ club, rows, members, teams, currentTeam, checks, selected, onSelectedChange, run, busy }: PeopleTableProps) {
   const [moving, setMoving] = useState<ClubMember[] | null>(null);
+  const [editingTeams, setEditingTeams] = useState<ClubMember | null>(null);
+  const [removingCoach, setRemovingCoach] = useState<ClubMember | null>(null);
+  const [addingToTeam, setAddingToTeam] = useState<ClubMember[] | null>(null);
+  const [editingDraft, setEditingDraft] = useState<ClubMember | null>(null);
   const [renaming, setRenaming] = useState<ClubMember | null>(null);
   const [removing, setRemoving] = useState<ClubMember[] | null>(null);
 
   const selectable = rows.filter((m) => m.status !== 'REMOVED');
   const chosen = selectable.filter((m) => selected.has(m.id));
   const chosenPlayers = chosen.filter((m) => m.role === 'PLAYER');
+  const chosenCoaches = chosen.filter((m) => m.role === 'COACH');
   const allSelected = selectable.length > 0 && selectable.every((m) => selected.has(m.id));
   const clubMode = !currentTeam;
 
@@ -119,9 +134,12 @@ export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, 
 
   function menuFor(m: ClubMember): RowMenuItem[] {
     if (m.status === 'REMOVED') return [];
+    const isCoach = m.role === 'COACH';
     if (m.status === 'DRAFT') {
       return [
-        { label: 'Flytta till lag', icon: <ArrowRightLeft className="w-4 h-4" />, hidden: m.role !== 'PLAYER', onSelect: () => setMoving([m]) },
+        { label: 'Redigera', icon: <Pencil className="w-4 h-4" />, onSelect: () => setEditingDraft(m) },
+        { label: 'Flytta till lag', icon: <ArrowRightLeft className="w-4 h-4" />, hidden: isCoach, onSelect: () => setMoving([m]) },
+        { label: 'Ändra lag', icon: <Users className="w-4 h-4" />, hidden: !isCoach, onSelect: () => setEditingTeams(m) },
         { label: 'Ta bort', icon: <Trash2 className="w-4 h-4" />, danger: true, onSelect: () => removeRows([m]) },
       ];
     }
@@ -130,9 +148,10 @@ export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, 
       {
         label: 'Flytta till annat lag',
         icon: <ArrowRightLeft className="w-4 h-4" />,
-        hidden: m.role !== 'PLAYER' || declined,
+        hidden: isCoach || declined,
         onSelect: () => setMoving([m]),
       },
+      { label: 'Ändra lag', icon: <Users className="w-4 h-4" />, hidden: !isCoach, onSelect: () => setEditingTeams(m) },
       {
         label: 'Skicka inbjudan igen',
         icon: <Mail className="w-4 h-4" />,
@@ -140,7 +159,12 @@ export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, 
         onSelect: () => void run(() => resendInvitation(m.id), `Ny inbjudan skickad till ${fullName(m)}.`),
       },
       { label: 'Redigera namn', icon: <Pencil className="w-4 h-4" />, hidden: declined, onSelect: () => setRenaming(m) },
-      { label: 'Ta bort från klubben', icon: <UserMinus className="w-4 h-4" />, danger: true, onSelect: () => setRemoving([m]) },
+      {
+        label: 'Ta bort från klubben',
+        icon: <UserMinus className="w-4 h-4" />,
+        danger: true,
+        onSelect: () => (isCoach ? setRemovingCoach(m) : setRemoving([m])),
+      },
     ];
   }
 
@@ -153,6 +177,11 @@ export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, 
           {chosenPlayers.length > 0 && (
             <button type="button" disabled={busy} onClick={() => setMoving(chosenPlayers)} className="inline-flex items-center gap-1.5 text-stone-200 hover:text-white">
               <ArrowRightLeft className="w-4 h-4" />Flytta till lag
+            </button>
+          )}
+          {chosenCoaches.length > 0 && (
+            <button type="button" disabled={busy} onClick={() => setAddingToTeam(chosenCoaches)} className="inline-flex items-center gap-1.5 text-stone-200 hover:text-white">
+              <Users className="w-4 h-4" />Lägg till i lag
             </button>
           )}
           <button type="button" disabled={busy} onClick={() => setRemoving(chosen)} className="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300">
@@ -233,6 +262,66 @@ export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, 
             setMoving(null);
             clearSelection(ids);
             void run(() => movePlayers(ids, target), ids.length === 1 ? `Spelaren är flyttad till ${targetName}.` : `${ids.length} spelare är flyttade till ${targetName}.`);
+          }}
+        />
+      )}
+
+      {editingTeams && (
+        <EditCoachTeamsModal
+          coach={editingTeams}
+          members={members}
+          teams={teams}
+          onCancel={() => setEditingTeams(null)}
+          onConfirm={(ids) => {
+            const coach = editingTeams;
+            setEditingTeams(null);
+            void run(() => setCoachTeams(coach.id, ids), `Lagen för ${fullName(coach)} är sparade.`);
+          }}
+        />
+      )}
+
+      {removingCoach && (
+        <RemoveCoachFromClubModal
+          coach={removingCoach}
+          members={members}
+          teams={teams}
+          onCancel={() => setRemovingCoach(null)}
+          onConfirm={() => {
+            const coach = removingCoach;
+            setRemovingCoach(null);
+            clearSelection([coach.id]);
+            void run(() => removeMember(coach.id), `${fullName(coach)} är borttagen från klubben.`);
+          }}
+        />
+      )}
+
+      {addingToTeam && (
+        <AddToTeamModal
+          count={addingToTeam.length}
+          teams={teams}
+          onCancel={() => setAddingToTeam(null)}
+          onConfirm={(teamId) => {
+            const coaches = addingToTeam;
+            setAddingToTeam(null);
+            clearSelection(coaches.map((c) => c.id));
+            void run(async () => {
+              for (const c of coaches) {
+                const ids = teamIdsOf(c);
+                if (!ids.includes(teamId)) await setCoachTeams(c.id, [...ids, teamId]);
+              }
+            }, `${coaches.length} tränare är tillagda i laget.`);
+          }}
+        />
+      )}
+
+      {editingDraft && (
+        <EditDraftModal
+          draft={editingDraft}
+          onCancel={() => setEditingDraft(null)}
+          onConfirm={(patch) => {
+            const draft = editingDraft;
+            setEditingDraft(null);
+            void run(() => updateDraft(draft.id, patch), 'Utkastet är sparat.');
           }}
         />
       )}
