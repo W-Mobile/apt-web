@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SearchInput } from '../components/SearchInput';
 import { useParams } from 'react-router-dom';
 import { ChevronRight, Plus } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
@@ -6,7 +7,8 @@ import { addTeamCoaches, removeTeamCoach } from './club-api';
 import { ActionNoticeBar } from './ActionNoticeBar';
 import { MemberAvatar, StatusPill, secondaryButton } from './club-ui';
 import { fullName, isActive } from './club-utils';
-import { isInTeam, teamStats } from './team-utils';
+import { isInTeam, playersOfTeam, teamStats } from './team-utils';
+import { PeopleTable } from './PeopleTable';
 import { AddCoachesModal, teamNames } from './TeamModals';
 import { useClubData } from './useClubData';
 import { useMemberActions } from './useMemberActions';
@@ -18,6 +20,8 @@ export function TeamDetail() {
   const { club, members, teams, loading, error, reload } = useClubData(id);
   const { busy, notice, setNotice, run } = useMemberActions(reload);
   const [addingCoaches, setAddingCoaches] = useState(false);
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   if (loading) return <p className="text-stone-400">Laddar lag...</p>;
   if (!club) return <p className="text-red-400">{error ?? 'Klubben finns inte.'}</p>;
@@ -27,6 +31,10 @@ export function TeamDetail() {
   const stats = teamStats(team.id, members);
   const coachCandidates = members
     .filter((m) => m.role === 'COACH' && isActive(m) && !isInTeam(m, team.id))
+    .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sv'));
+  const q = search.trim().toLowerCase();
+  const players = playersOfTeam(team.id, members)
+    .filter((p) => !q || fullName(p).toLowerCase().includes(q) || p.email.toLowerCase().includes(q))
     .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sv'));
 
   return (
@@ -85,6 +93,26 @@ export function TeamDetail() {
           </ul>
         )}
         <p className="text-xs text-stone-500">Tränarna ser alla spelare i laget. Tas en tränare bort stannar spelarna kvar i laget.</p>
+      </section>
+
+      <section aria-labelledby="team-players" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 id="team-players" className="text-base font-semibold text-white">Spelare</h3>
+          <SearchInput value={search} onChange={setSearch} placeholder="Sök spelare..." />
+        </div>
+        <PeopleTable
+          club={club}
+          rows={players}
+          members={members}
+          teams={teams}
+          currentTeam={team}
+          checks={new Map()}
+          selected={selected}
+          onSelectedChange={setSelected}
+          run={run}
+          busy={busy}
+          onChanged={reload}
+        />
       </section>
 
       {addingCoaches && (

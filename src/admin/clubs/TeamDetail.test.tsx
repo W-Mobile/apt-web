@@ -97,6 +97,19 @@ describe('TeamDetail', () => {
     expect(mockListMembers).toHaveBeenCalledTimes(2);
   });
 
+  it('lists only the team players and filters them by search', async () => {
+    const user = userEvent.setup();
+    renderTeam();
+    const players = await screen.findByRole('region', { name: 'Spelare' });
+    expect(within(players).getByText('Elias Nordström')).toBeInTheDocument();
+    expect(within(players).getByText('Omar Haddad')).toBeInTheDocument();
+    expect(within(players).queryByText('Leo Karlsson')).not.toBeInTheDocument();
+
+    await user.type(within(players).getByPlaceholderText('Sök spelare...'), 'omar');
+    expect(within(players).queryByText('Elias Nordström')).not.toBeInTheDocument();
+    expect(within(players).getByText('Omar Haddad')).toBeInTheDocument();
+  });
+
   it('adds existing club coaches to the team', async () => {
     mockAddTeamCoaches.mockResolvedValue(ok);
     const user = userEvent.setup();

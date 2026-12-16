@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import type { ClubMember, Team } from './club-api';
-import { Modal, primaryButton } from './club-ui';
+import { Modal, inputClass, primaryButton } from './club-ui';
 import { fullName } from './club-utils';
 import { teamIdsOf } from './team-utils';
 import { cancelButton } from './TeamNameModal';
@@ -90,6 +90,106 @@ export function AddCoachesModal({
           </button>
         )}
       </div>
+    </Modal>
+  );
+}
+
+/** "Elias Nordström och Omar Haddad" (max three names, then a count). */
+export function joinNames(people: ClubMember[]): string {
+  const names = people.map(fullName);
+  if (names.length > 3) return `${names.length} spelare`;
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} och ${names[names.length - 1]}`;
+}
+
+/** "Flytta spelare till lag" (design view 11). */
+export function MovePlayersModal({
+  players,
+  teams,
+  fromTeam,
+  onCancel,
+  onConfirm,
+}: {
+  players: ClubMember[];
+  teams: Team[];
+  /** The team they all move from, when known (team page). */
+  fromTeam?: Team | null;
+  onCancel: () => void;
+  onConfirm: (targetTeamId: string) => void;
+}) {
+  const [target, setTarget] = useState('');
+  const targetTeam = teams.find((t) => t.id === target);
+  const options = teams.filter((t) => t.id !== fromTeam?.id);
+  const from = fromTeam ? `${fromTeam.name}:s tränare` : 'Det gamla lagets tränare';
+  return (
+    <Modal
+      title={`Flytta ${players.length} spelare`}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className={cancelButton}>Avbryt</button>
+          <button type="button" disabled={!target} onClick={() => onConfirm(target)} className={primaryButton}>Flytta</button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-sm text-stone-400">
+          {joinNames(players)} flyttas{fromTeam ? ` från ${fromTeam.name}` : ''}.
+        </p>
+        <div>
+          <label htmlFor="move-team" className="block text-sm text-stone-300 mb-1">Till lag</label>
+          <select id="move-team" value={target} onChange={(e) => setTarget(e.target.value)} className={inputClass}>
+            <option value="">Välj lag</option>
+            {options.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
+        </div>
+        {targetTeam && (
+          <p className="text-xs text-stone-400">
+            {from} slutar se dem. {targetTeam.name}:s tränare ser dem direkt, med statistik från när de gick med i klubben. Pass de
+            redan fått finns kvar.
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** A confirmation built on Modal (so it is a labelled dialog). */
+export function ConfirmModal({
+  title,
+  message,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+  danger = true,
+}: {
+  title: string;
+  message?: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <Modal
+      title={title}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className={cancelButton}>Avbryt</button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className={danger ? 'px-4 py-2 text-sm bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors' : primaryButton}
+          >
+            {confirmLabel}
+          </button>
+        </>
+      }
+    >
+      {message && <p className="text-sm text-stone-400">{message}</p>}
     </Modal>
   );
 }
