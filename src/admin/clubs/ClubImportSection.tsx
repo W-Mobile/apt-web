@@ -72,7 +72,12 @@ export function ClubImportSection({ clubId, clubName, teams, role, teamIds, onIm
 
   async function handleFile(f: File) {
     setFile(f);
-    setParsed(await parseClubFile(f));
+    setParsed(null);
+    try {
+      setParsed(await parseClubFile(f));
+    } catch {
+      setParsed({ rows: [], unknownRoles: 0, error: 'Filen kunde inte läsas. Kontrollera att det är en CSV- eller Excel-fil.' });
+    }
   }
 
   function clear() {

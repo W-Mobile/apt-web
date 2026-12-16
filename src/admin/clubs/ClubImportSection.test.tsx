@@ -123,4 +123,14 @@ describe('ClubImportSection', () => {
     await user.upload(screen.getByTestId('club-import-input'), csvFile('email;role\na@example.com;coach'));
     expect(await screen.findByText(/saknar kolumnerna/)).toBeInTheDocument();
   });
+
+  it('shows an error on the file card when the file cannot be read', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    const file = new File(['not a workbook'], 'trasig.xlsx');
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => { throw new Error('corrupt'); } });
+    await user.upload(screen.getByTestId('club-import-input'), file);
+    expect(await screen.findByText('Filen kunde inte läsas. Kontrollera att det är en CSV- eller Excel-fil.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Importera/ })).not.toBeInTheDocument();
+  });
 });
