@@ -160,6 +160,11 @@ describe('ClubDetail', () => {
     expect(await screen.findByText('5 rader importerade · 2 behöver åtgärdas')).toBeInTheDocument();
   });
 
+  it('says how many players did not get the team pass after a team was deleted', async () => {
+    renderDetail('/admin/clubs/c1?deliveryFailed=2');
+    expect(await screen.findByText('Laget är borttaget, men 2 spelare fick inte det nya lagets pass. Flytta dem till laget igen för att försöka på nytt.')).toBeInTheDocument();
+  });
+
   it('never shows free text from the URL as a notice', async () => {
     renderDetail('/admin/clubs/c1?tab=people&notice=' + encodeURIComponent('Ring support på 0700'));
     await screen.findByPlaceholderText('Sök personer...');

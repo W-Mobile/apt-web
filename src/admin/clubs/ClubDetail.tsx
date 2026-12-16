@@ -43,6 +43,16 @@ export function ClubDetail() {
     setNotice({ kind: outcome.error ? 'error' : 'info', text: importSummary(outcome) });
   }, [passedKey, setNotice]);
 
+  // A team page reports players whose team pass was not delivered (a count only).
+  const deliveryFailed = searchParams.get('deliveryFailed');
+  useEffect(() => {
+    if (!deliveryFailed || !/^\d{1,6}$/.test(deliveryFailed)) return;
+    setNotice({
+      kind: 'error',
+      text: `Laget är borttaget, men ${deliveryFailed} spelare fick inte det nya lagets pass. Flytta dem till laget igen för att försöka på nytt.`,
+    });
+  }, [deliveryFailed, setNotice]);
+
   const tab: ClubTab = searchParams.get('tab') === 'people' ? 'people' : 'teams';
 
   function handleImported(outcome: ImportOutcome) {

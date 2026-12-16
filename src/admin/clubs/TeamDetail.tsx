@@ -3,7 +3,7 @@ import { SearchInput } from '../components/SearchInput';
 import { useParams } from 'react-router-dom';
 import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
-import { addTeamCoaches, deleteTeam, removeTeamCoach, renameTeam, setCoachTeams } from './club-api';
+import { addTeamCoaches, deleteTeam, movePlayers, removeTeamCoach, renameTeam, setCoachTeams } from './club-api';
 import { ActionNoticeBar } from './ActionNoticeBar';
 import { MemberAvatar, RowMenu, StatusPill, secondaryButton } from './club-ui';
 import { fullName, isActive, resultMessage } from './club-utils';
@@ -216,8 +216,19 @@ export function TeamDetail() {
           onConfirm={async (target) => {
             setDeleting(false);
             try {
-              await deleteTeam(team.id, target);
-              navigate(`/admin/clubs/${club.id}`);
+              const res = await deleteTeam(team.id, target);
+              // DELIVERY_FAILED: the team is gone and the players are moved, but
+              // the new team's passes were not delivered. A repeat move repairs it.
+              let stillFailed = 0;
+              if (res.status === 'partial' && target && res.failedMemberIDs?.length) {
+                try {
+                  const retry = await movePlayers(res.failedMemberIDs, target);
+                  stillFailed = (retry.results ?? []).filter((r) => r.status === 'error').length;
+                } catch {
+                  stillFailed = res.failedMemberIDs.length;
+                }
+              }
+              navigate(`/admin/clubs/${club.id}${stillFailed ? `?deliveryFailed=${stillFailed}` : ''}`);
             } catch (err) {
               setNotice({ kind: 'error', text: resultMessage(err instanceof Error ? err.message : 'Okänt fel') });
             }

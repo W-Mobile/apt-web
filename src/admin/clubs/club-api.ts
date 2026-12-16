@@ -113,10 +113,13 @@ export interface TeamRef {
 }
 
 export interface TeamResult {
-  status: 'ok' | 'error';
+  /** 'partial' only from adminDeleteTeam with DELIVERY_FAILED (contract v0.4). */
+  status: 'ok' | 'error' | 'partial';
   message: string | null;
   team: TeamRef | null;
   movedCount: number | null;
+  /** adminDeleteTeam: moved players whose team pass was not delivered. */
+  failedMemberIDs?: string[] | null;
 }
 
 /** One file row as sent to adminImportClubDrafts (teams contract §3.2). */

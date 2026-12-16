@@ -14,6 +14,7 @@ const mockRenameTeam = vi.fn();
 const mockValidate = vi.fn();
 const mockSend = vi.fn();
 const mockDeleteTeam = vi.fn();
+const mockMovePlayers = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock('./club-api', async (importOriginal) => ({
@@ -25,6 +26,7 @@ vi.mock('./club-api', async (importOriginal) => ({
   addTeamCoaches: (...args: unknown[]) => mockAddTeamCoaches(...args),
   renameTeam: (...args: unknown[]) => mockRenameTeam(...args),
   deleteTeam: (...args: unknown[]) => mockDeleteTeam(...args),
+  movePlayers: (...args: unknown[]) => mockMovePlayers(...args),
   validateDrafts: (...args: unknown[]) => mockValidate(...args),
   sendInvitations: (...args: unknown[]) => mockSend(...args),
 }));
@@ -169,6 +171,28 @@ describe('TeamDetail', () => {
 
     await waitFor(() => expect(mockDeleteTeam).toHaveBeenCalledWith('u18', 'herr'));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/admin/clubs/c1'));
+  });
+
+  it('moves players again when the team pass was not delivered on delete', async () => {
+    mockDeleteTeam.mockResolvedValue({ status: 'partial', message: 'DELIVERY_FAILED', team: null, movedCount: 2, failedMemberIDs: ['p1', 'p2'] });
+    mockMovePlayers.mockResolvedValue({
+      status: 'partial', message: null, updatedCount: 1, licensesUsed: null, licenseLimit: null,
+      results: [
+        { memberID: 'p1', email: 'p1@example.com', status: 'ok', message: null },
+        { memberID: 'p2', email: 'p2@example.com', status: 'error', message: 'DELIVERY_FAILED' },
+      ],
+    });
+    const user = userEvent.setup();
+    renderTeam();
+    await user.click(await screen.findByRole('button', { name: 'Lagmeny' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Ta bort lag' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ta bort U18?' });
+    await user.selectOptions(within(dialog).getByLabelText('Flytta spelarna till'), 'herr');
+    await user.click(within(dialog).getByRole('button', { name: 'Flytta och ta bort lag' }));
+
+    await waitFor(() => expect(mockMovePlayers).toHaveBeenCalledWith(['p1', 'p2'], 'herr'));
+    // One player still failed: the club page is told how many (a count only).
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/admin/clubs/c1?deliveryFailed=1'));
   });
 
   it('deletes a team without players after a confirmation', async () => {
