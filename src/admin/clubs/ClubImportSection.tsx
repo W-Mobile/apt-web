@@ -48,6 +48,29 @@ export function importSummary(outcome: ImportOutcome): string {
   return parts.join(' · ');
 }
 
+/** Query string for handing an import result to the club page (numbers and a code only). */
+export function importOutcomeParams(outcome: ImportOutcome): string {
+  const params = new URLSearchParams({ imported: String(outcome.imported), needsAction: String(outcome.needsAction) });
+  if (outcome.error) params.set('importError', outcome.error);
+  return params.toString();
+}
+
+/**
+ * Reads an import result from the URL. Only digits and an UPPER_CASE error
+ * code are accepted, so no free text from a link is ever shown as a notice.
+ */
+export function importOutcomeFromParams(params: URLSearchParams): ImportOutcome | null {
+  const imported = params.get('imported');
+  if (imported === null || !/^\d{1,6}$/.test(imported)) return null;
+  const needsAction = params.get('needsAction') ?? '0';
+  const error = params.get('importError');
+  return {
+    imported: Number(imported),
+    needsAction: /^\d{1,6}$/.test(needsAction) ? Number(needsAction) : 0,
+    error: error && /^[A-Z_]{1,40}$/.test(error) ? error : null,
+  };
+}
+
 interface ClubImportSectionProps {
   clubId: string;
   clubName: string;

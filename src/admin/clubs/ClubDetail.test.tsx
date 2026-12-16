@@ -149,8 +149,15 @@ describe('ClubDetail', () => {
     expect(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Utkast · 1' })).toHaveClass('bg-[#F24E1E]');
   });
 
-  it('shows the import banner passed from a team page', async () => {
-    renderDetail('/admin/clubs/c1?tab=people&status=DRAFT&notice=' + encodeURIComponent('5 rader importerade'));
-    expect(await screen.findByText('5 rader importerade')).toBeInTheDocument();
+  it('shows the import banner passed from a team page as counts only', async () => {
+    renderDetail('/admin/clubs/c1?tab=people&status=DRAFT&imported=5&needsAction=2');
+    expect(await screen.findByText('5 rader importerade · 2 behöver åtgärdas')).toBeInTheDocument();
+  });
+
+  it('never shows free text from the URL as a notice', async () => {
+    renderDetail('/admin/clubs/c1?tab=people&notice=' + encodeURIComponent('Ring support på 0700'));
+    await screen.findByPlaceholderText('Sök personer...');
+    expect(screen.queryByText('Ring support på 0700')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

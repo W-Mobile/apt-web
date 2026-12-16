@@ -17,7 +17,7 @@ import { useClubData } from './useClubData';
 import { useMemberActions } from './useMemberActions';
 import { useDraftChecks } from './useDraftChecks';
 import { DraftSender } from './DraftSender';
-import { ClubImportSection, importSummary } from './ClubImportSection';
+import { ClubImportSection, importOutcomeParams } from './ClubImportSection';
 
 /** Team page: coaches and players of one team (teams spec §3.4, design view 2). */
 export function TeamDetail() {
@@ -185,7 +185,7 @@ export function TeamDetail() {
               role={role}
               teamIds={teamIds}
               onImported={(outcome) =>
-                navigate(`/admin/clubs/${club.id}?tab=people&status=DRAFT&notice=${encodeURIComponent(importSummary(outcome))}`)
+                navigate(`/admin/clubs/${club.id}?tab=people&status=DRAFT&${importOutcomeParams(outcome)}`)
               }
             />
           )}

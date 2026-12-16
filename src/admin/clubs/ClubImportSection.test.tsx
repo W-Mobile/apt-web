@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ImportResult, Team } from './club-api';
-import { ClubImportSection, importInChunks, importSummary } from './ClubImportSection';
+import { ClubImportSection, importInChunks, importOutcomeFromParams, importOutcomeParams, importSummary } from './ClubImportSection';
 
 const mockImport = vi.fn();
 
@@ -53,6 +53,13 @@ describe('importInChunks', () => {
     const result = await importInChunks({ clubID: 'c1', rows, defaultRole: 'PLAYER', defaultTeamIDs: [], createMissingTeams: false });
     expect(mockImport).toHaveBeenCalledTimes(2);
     expect(result).toEqual({ imported: 300, needsAction: 0, error: 'UNKNOWN_TEAMS' });
+  });
+
+  it('round-trips an outcome through the URL and rejects anything else', () => {
+    const outcome = { imported: 42, needsAction: 3, error: 'UNKNOWN_TEAMS' };
+    expect(importOutcomeFromParams(new URLSearchParams(importOutcomeParams(outcome)))).toEqual(outcome);
+    expect(importOutcomeFromParams(new URLSearchParams('imported=abc'))).toBeNull();
+    expect(importOutcomeFromParams(new URLSearchParams('imported=1&importError=Ring oss'))).toEqual({ imported: 1, needsAction: 0, error: null });
   });
 
   it('writes the banner text', () => {
