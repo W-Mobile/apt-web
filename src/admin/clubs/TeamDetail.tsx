@@ -3,11 +3,11 @@ import { SearchInput } from '../components/SearchInput';
 import { useParams } from 'react-router-dom';
 import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
-import { addTeamCoaches, deleteTeam, removeTeamCoach, renameTeam } from './club-api';
+import { addTeamCoaches, deleteTeam, removeTeamCoach, renameTeam, setCoachTeams } from './club-api';
 import { ActionNoticeBar } from './ActionNoticeBar';
 import { MemberAvatar, RowMenu, StatusPill, secondaryButton } from './club-ui';
 import { fullName, isActive, resultMessage } from './club-utils';
-import { isInTeam, playersOfTeam, teamStats } from './team-utils';
+import { isInTeam, playersOfTeam, teamIdsOf, teamStats } from './team-utils';
 import { PeopleTable } from './PeopleTable';
 import { AddCoachesModal, DeleteTeamModal, teamNames } from './TeamModals';
 import { TeamNameModal } from './TeamNameModal';
@@ -42,6 +42,11 @@ export function TeamDetail() {
   const coachCandidates = members
     .filter((m) => m.role === 'COACH' && isActive(m) && !isInTeam(m, team.id))
     .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sv'));
+  // Coach drafts on the team (e.g. from Bjud in ny tränare) are shown and sent here too.
+  const draftCoaches = members
+    .filter((m) => m.role === 'COACH' && m.status === 'DRAFT' && isInTeam(m, team.id))
+    .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sv'));
+  const coachRows = [...stats.coaches, ...draftCoaches];
   const q = search.trim().toLowerCase();
   const players = playersOfTeam(team.id, members)
     .filter((p) => !q || fullName(p).toLowerCase().includes(q) || p.email.toLowerCase().includes(q))
@@ -81,13 +86,14 @@ export function TeamDetail() {
             <Plus className="w-4 h-4" />Lägg till tränare
           </button>
         </div>
-        {stats.coaches.length === 0 ? (
+        {stats.coaches.length === 0 && (
           <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-sm text-red-300">
             Saknar tränare – spelarna syns inte för någon tränare förrän du lägger till en.
           </p>
-        ) : (
+        )}
+        {coachRows.length > 0 && (
           <ul className="rounded-2xl border border-stone-800 divide-y divide-stone-800">
-            {stats.coaches.map((coach) => {
+            {coachRows.map((coach) => {
               const others = teamNames(coach, teams, team.id);
               return (
                 <li key={coach.id} className="flex items-center gap-3 px-4 py-3">
@@ -101,7 +107,15 @@ export function TeamDetail() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void run(() => removeTeamCoach(team.id, coach.id), `${fullName(coach)} är borttagen från ${team.name}.`)}
+                    onClick={() =>
+                      void run(
+                        () =>
+                          coach.status === 'DRAFT'
+                            ? setCoachTeams(coach.id, teamIdsOf(coach).filter((t) => t !== team.id))
+                            : removeTeamCoach(team.id, coach.id),
+                        `${fullName(coach)} är borttagen från ${team.name}.`,
+                      )
+                    }
                     className="text-xs text-red-400/80 hover:text-red-400"
                   >
                     Ta bort från laget
@@ -147,7 +161,7 @@ export function TeamDetail() {
         byMember={byMember}
         validating={validating}
         selected={selected}
-        scopeIds={new Set(playersOfTeam(team.id, members).map((p) => p.id))}
+        scopeIds={new Set([...playersOfTeam(team.id, members), ...draftCoaches].map((p) => p.id))}
         onSent={() => setSelected(new Set())}
         onShowErrors={() => navigate(`/admin/clubs/${club.id}?tab=people&status=NEEDS_ACTION`)}
         onChanged={reload}

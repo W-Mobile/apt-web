@@ -12,6 +12,7 @@ const mockRemoveTeamCoach = vi.fn();
 const mockAddTeamCoaches = vi.fn();
 const mockRenameTeam = vi.fn();
 const mockValidate = vi.fn();
+const mockSend = vi.fn();
 const mockDeleteTeam = vi.fn();
 const mockNavigate = vi.fn();
 
@@ -25,6 +26,7 @@ vi.mock('./club-api', async (importOriginal) => ({
   renameTeam: (...args: unknown[]) => mockRenameTeam(...args),
   deleteTeam: (...args: unknown[]) => mockDeleteTeam(...args),
   validateDrafts: (...args: unknown[]) => mockValidate(...args),
+  sendInvitations: (...args: unknown[]) => mockSend(...args),
 }));
 
 vi.mock('../contexts/NavigationGuardContext', () => ({
@@ -209,5 +211,24 @@ describe('TeamDetail', () => {
     renderTeam();
     expect(await screen.findByText('1 utkast')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Skicka inbjudningar' })).toBeInTheDocument();
+  });
+
+  it('shows coach drafts of the team and lets the team page send them', async () => {
+    const draftCoach = member({ id: 'cd1', firstName: 'Coach', lastName: 'Draft', role: 'COACH', status: 'DRAFT', teamIDs: ['u18'] });
+    mockListMembers.mockResolvedValue([...members, draftCoach]);
+    mockSend.mockResolvedValue({ status: 'ok', results: [{ memberID: 'cd1', email: 'cd1@example.com', status: 'invited', message: null }] });
+    const user = userEvent.setup();
+    renderTeam();
+
+    const coaches = await screen.findByRole('region', { name: 'Tränare' });
+    const row = within(coaches).getByText('Coach Draft').closest('li')!;
+    expect(within(row).getByText('Utkast')).toBeInTheDocument();
+    expect(screen.getByText('1 utkast')).toBeInTheDocument();
+
+    const send = screen.getByRole('button', { name: 'Skicka inbjudningar' });
+    await waitFor(() => expect(send).toBeEnabled(), { timeout: 2000 });
+    await user.click(send);
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Skicka 1 inbjudan' }));
+    await waitFor(() => expect(mockSend).toHaveBeenCalledWith('c1', ['cd1']));
   });
 });
