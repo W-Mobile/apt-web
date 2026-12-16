@@ -7,12 +7,14 @@ import { ClubList, buildClubRows } from './ClubList';
 
 const mockListClubs = vi.fn();
 const mockListAllMembers = vi.fn();
+const mockListAllTeams = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock('./club-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./club-api')>()),
   listClubs: () => mockListClubs(),
   listAllMembers: () => mockListAllMembers(),
+  listAllTeams: () => mockListAllTeams(),
 }));
 
 vi.mock('react-router-dom', async (importOriginal) => ({
@@ -38,9 +40,11 @@ describe('buildClubRows', () => {
         member({ clubID: 'c1', role: 'COACH' }),
         member({ clubID: 'c1', status: 'DRAFT' }),
       ],
+      [{ id: 't1', clubID: 'c1', name: 'U16', createdAt: '' }, { id: 't2', clubID: 'c1', name: 'U18', createdAt: '' }],
       '2026-10-12',
     );
-    expect(rows[0]).toMatchObject({ licenses: '2 / 1', coachCount: 1, playerCount: 2, overLimit: true, expired: false });
+    expect(rows[0]).toMatchObject({ licenses: '2 / 1', teamCount: 2, coachCount: 1, playerCount: 2, overLimit: true, expired: false });
+    expect(rows[1]).toMatchObject({ teamCount: 0 });
     expect(rows[1]).toMatchObject({ licenses: '0 · Obegränsat', overLimit: false, expired: true });
   });
 });
@@ -48,6 +52,19 @@ describe('buildClubRows', () => {
 describe('ClubList', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockListAllTeams.mockResolvedValue([]);
+  });
+
+  it('shows the columns Lag and Tränare instead of Klubbcoacher', async () => {
+    mockListClubs.mockResolvedValue([club({ id: 'c1' })]);
+    mockListAllMembers.mockResolvedValue([member({ clubID: 'c1', role: 'COACH' })]);
+    mockListAllTeams.mockResolvedValue([{ id: 't1', clubID: 'c1', name: 'U16', createdAt: '' }]);
+    render(<MemoryRouter><ClubList /></MemoryRouter>);
+
+    expect(await screen.findByText('Kvarnby Basket')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /^Lag/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /^Tränare/ })).toBeInTheDocument();
+    expect(screen.queryByText('Klubbcoacher')).not.toBeInTheDocument();
   });
 
   it('shows the empty state', async () => {

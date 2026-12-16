@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { DataTable } from '../components/DataTable';
 import { SearchInput } from '../components/SearchInput';
-import { Club, ClubMember, listAllMembers, listClubs } from './club-api';
+import { Club, ClubMember, Team, listAllMembers, listAllTeams, listClubs } from './club-api';
 import { ClubFormModal } from './ClubFormModal';
 import { FilterPills, primaryButton } from './club-ui';
 import { countLicenses, isActive, isExpired, isOverLimit, licenseLabel } from './club-utils';
@@ -14,6 +14,7 @@ interface ClubRow {
   id: string;
   name: string;
   licenses: string;
+  teamCount: number;
   coachCount: number;
   playerCount: number;
   endDate: string;
@@ -22,9 +23,11 @@ interface ClubRow {
   overLimit: boolean;
 }
 
-export function buildClubRows(clubs: Club[], members: ClubMember[], today?: string): ClubRow[] {
+export function buildClubRows(clubs: Club[], members: ClubMember[], teams: Team[], today?: string): ClubRow[] {
   const byClub = new Map<string, ClubMember[]>();
   for (const m of members) byClub.set(m.clubID, [...(byClub.get(m.clubID) ?? []), m]);
+  const teamCount = new Map<string, number>();
+  for (const t of teams) teamCount.set(t.clubID, (teamCount.get(t.clubID) ?? 0) + 1);
   return clubs.map((club) => {
     const clubMembers = byClub.get(club.id) ?? [];
     const used = countLicenses(clubMembers);
@@ -32,6 +35,7 @@ export function buildClubRows(clubs: Club[], members: ClubMember[], today?: stri
       id: club.id,
       name: club.name,
       licenses: licenseLabel(club, used),
+      teamCount: teamCount.get(club.id) ?? 0,
       coachCount: clubMembers.filter((m) => m.role === 'COACH' && isActive(m)).length,
       playerCount: used,
       endDate: club.endDate,
@@ -47,7 +51,7 @@ function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-/** Clubs list (spec §2.1, frames A1/A1b). */
+/** Clubs list (spec §2.1, teams spec §3.1 / design view 6). */
 export function ClubList() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<ClubRow[]>([]);
@@ -60,8 +64,8 @@ export function ClubList() {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    Promise.all([listClubs(), listAllMembers()])
-      .then(([clubs, members]) => setRows(buildClubRows(clubs, members)))
+    Promise.all([listClubs(), listAllMembers(), listAllTeams()])
+      .then(([clubs, members, teams]) => setRows(buildClubRows(clubs, members, teams)))
       .catch((err) => setError(err instanceof Error ? err.message : 'Kunde inte hämta klubbar.'))
       .finally(() => setLoading(false));
   }, []);
@@ -158,7 +162,8 @@ export function ClubList() {
                     row.licenses
                   ),
               },
-              { key: 'coachCount', header: 'Klubbcoacher', sortable: true },
+              { key: 'teamCount', header: 'Lag', sortable: true },
+              { key: 'coachCount', header: 'Tränare', sortable: true },
               { key: 'playerCount', header: 'Spelare', sortable: true },
               { key: 'endDate', header: 'Slutdatum', sortable: true },
               { key: 'createdAt', header: 'Skapad', sortable: true, render: (v) => formatDateTime(String(v)) },
