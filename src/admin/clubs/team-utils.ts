@@ -69,9 +69,14 @@ export function teamStats(teamId: string, members: ClubMember[]): TeamStats {
 }
 
 /** Splits a file's `team` cell ("U16;U18") into trimmed names. */
+/**
+ * Team names in one import cell. ; is the documented separator; | and , are
+ * also accepted because a semicolon CSV can't hold an unquoted ; in a cell.
+ * So a team name can't contain any of ; | , in an import.
+ */
 export function splitTeamCell(cell: string): string[] {
   return cell
-    .split(';')
+    .split(/[;|,]/)
     .map((s) => s.trim())
     .filter(Boolean);
 }

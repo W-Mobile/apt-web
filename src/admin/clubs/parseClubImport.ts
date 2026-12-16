@@ -1,6 +1,7 @@
 import { EMAIL_ALIASES, findColumn, readCsvRows, readXlsxRows } from '../csv/csv-utils';
 import { FIRST_NAME_ALIASES, LAST_NAME_ALIASES } from '../users/parseSubscriberCsv';
 import type { ImportRowInput } from './club-api';
+import { splitTeamCell } from './team-utils';
 
 // Excel/CSV import for the Lägg till personer drawer (teams spec §3.6). Rows
 // with problems are NOT dropped: every row lands as a draft and is validated in
@@ -59,7 +60,8 @@ export function parseClubRows(rows: string[][]): ParsedClubImport {
       firstName: cell(firstIdx),
       lastName: cell(lastIdx),
       role,
-      team: cell(teamIdx),
+      // Normalised to the ;-separated form the backend expects.
+      team: splitTeamCell(cell(teamIdx)).join(';'),
     });
   }
   return { rows: parsed, unknownRoles };

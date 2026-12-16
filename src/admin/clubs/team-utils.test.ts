@@ -4,6 +4,7 @@ import {
   coachesOfTeam,
   playersOfTeam,
   sortTeams,
+  splitTeamCell,
   teamNameError,
   teamNameKey,
   teamStats,
@@ -58,6 +59,12 @@ describe('team names', () => {
 
   it('allows keeping the same name with other letter case when renaming', () => {
     expect(teamNameError('u18', [team('a', 'U18')], 'a')).toBeNull();
+  });
+});
+
+describe('splitTeamCell', () => {
+  it('splits on ;, | and , and drops blanks', () => {
+    expect(splitTeamCell(' U16 ; U18|Dam, Herr A ;;')).toEqual(['U16', 'U18', 'Dam', 'Herr A']);
   });
 });
 

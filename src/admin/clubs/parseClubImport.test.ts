@@ -13,7 +13,7 @@ describe('parseClubRows', () => {
     ]);
     expect(result.error).toBeUndefined();
     expect(result.rows).toEqual([
-      { email: 'coach.four@example.com', firstName: 'Coach', lastName: 'Four', role: 'coach', team: 'U16; U18' },
+      { email: 'coach.four@example.com', firstName: 'Coach', lastName: 'Four', role: 'coach', team: 'U16;U18' },
       { email: 'playerd@example.com', firstName: 'Player', lastName: 'Delta', role: 'player', team: 'U16' },
       // Invalid rows are kept — they are fixed in Personer.
       { email: 'playerb@example', firstName: 'Player', lastName: 'Bravo', role: '', team: '' },
@@ -64,6 +64,14 @@ describe('parseClubFile', () => {
 
     const result = await parseClubFile(file);
     expect(result.rows).toEqual([{ email: 'coach3@example.com', firstName: 'Coach', lastName: 'Three', role: 'coach', team: 'U16' }]);
+  });
+
+  it('accepts | or , between teams in a semicolon CSV and sends them ;-separated', async () => {
+    const text = 'email;first_name;last_name;role;team\na@example.com;A;B;coach;U16|U18\nb@example.com;C;D;coach;U16, Dam\nc@example.com;E;F;coach;"U16;U18"';
+    const file = new File([text], 'klubb.csv');
+    Object.defineProperty(file, 'text', { value: async () => text });
+    const result = await parseClubFile(file);
+    expect(result.rows.map((r) => r.team)).toEqual(['U16;U18', 'U16;Dam', 'U16;U18']);
   });
 
   it('parses a semicolon CSV file', async () => {
