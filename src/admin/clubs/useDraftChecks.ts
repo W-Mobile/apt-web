@@ -36,7 +36,12 @@ export function useDraftChecks(clubId: string, members: ClubMember[], teams: Tea
           setError(null);
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Kunde inte kontrollera utkasten.');
+        if (!cancelled) {
+          // Don't keep Skicka locked: fall back to the local checks and show the error.
+          setServerChecks([]);
+          setServerSigs(sigs);
+          setError(err instanceof Error ? err.message : 'Kunde inte kontrollera utkasten.');
+        }
       }
     }, 400);
     return () => {
