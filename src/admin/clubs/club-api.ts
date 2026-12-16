@@ -317,10 +317,8 @@ export async function validateDrafts(clubID: string): Promise<DraftCheck[]> {
 
 /** Sends one batch (max SEND_BATCH_SIZE). Use sendInvitationsInBatches for more. */
 export async function sendInvitations(clubID: string, memberIDs: string[]): Promise<OperationResult> {
-  const res = await mutations.adminSendClubInvitations({ clubID, memberIDs });
-  throwOnErrors(res.errors);
-  if (!res.data) throw new Error('Inget svar från servern');
-  return res.data;
+  // A whole-call error without row results (e.g. CLUB_NOT_FOUND) is thrown.
+  return unwrapOperation(await mutations.adminSendClubInvitations({ clubID, memberIDs }));
 }
 
 export async function resendInvitation(memberID: string): Promise<OperationResult> {

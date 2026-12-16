@@ -119,4 +119,13 @@ describe('DraftSender', () => {
     setup([member({})], { validating: true });
     expect(screen.getByRole('button', { name: 'Skicka inbjudningar' })).toBeDisabled();
   });
+
+  it('shows why the send failed when the backend rejects the whole call', async () => {
+    mockSend.mockRejectedValue(new Error('CLUB_NOT_FOUND'));
+    const user = userEvent.setup();
+    const props = setup([member({})]);
+    await user.click(screen.getByRole('button', { name: 'Skicka inbjudningar' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Skicka 1 inbjudan' }));
+    await waitFor(() => expect(props.onNotice).toHaveBeenCalledWith({ kind: 'error', text: 'avbröts: Klubben finns inte' }));
+  });
 });
