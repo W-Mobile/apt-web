@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronLeft, Pencil, UserPlus } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
 import { ClubFormModal } from './ClubFormModal';
 import { ClubDraftsTab } from './ClubDraftsTab';
+import { ClubTeamsTab } from './ClubTeamsTab';
 import { SegmentedControl, StatTile, primaryButton, secondaryButton } from './club-ui';
 import { countLicenses, isActive, isOverLimit, licenseLabel } from './club-utils';
 import { useClubData } from './useClubData';
@@ -83,6 +84,15 @@ export function ClubDetail() {
         ]}
       />
 
+      {tab === 'teams' && (
+        <ClubTeamsTab
+          clubId={club.id}
+          members={members}
+          teams={teams}
+          onChanged={reload}
+          onOpenTeam={(teamId) => navigate(`/admin/clubs/${club.id}/teams/${teamId}`)}
+        />
+      )}
       {tab === 'people' && <ClubDraftsTab club={club} members={members} initialRole="PLAYER" onChanged={reload} />}
 
       {editing && (

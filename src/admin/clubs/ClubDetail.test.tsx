@@ -86,6 +86,12 @@ describe('ClubDetail', () => {
     expect(radios[0]).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('shows the team cards on the Lag tab', async () => {
+    renderDetail();
+    expect(await screen.findByRole('button', { name: /^U16/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^U18/ })).toBeInTheDocument();
+  });
+
   it('opens the tab named in the URL', async () => {
     renderDetail('/admin/clubs/c1?tab=people');
     const tabs = await screen.findByRole('radiogroup', { name: 'Flikar' });
