@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MoreHorizontal, X } from 'lucide-react';
 import type { ClubMember, ClubRole, MemberStatus } from './club-api';
 import { initials } from './club-utils';
@@ -138,7 +139,8 @@ export function Modal({
   width?: string;
 }) {
   useEscapeClose(onClose);
-  return (
+  // On the body: inside page content (e.g. space-y-*) the overlay got a top margin.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className={`bg-stone-900 rounded-2xl p-6 w-full ${width} border border-stone-700 max-h-full overflow-auto`}>
         <div className="flex items-start justify-between gap-4 mb-4">
@@ -150,7 +152,8 @@ export function Modal({
         {children}
         <div className="flex justify-end gap-3 mt-6">{footer}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

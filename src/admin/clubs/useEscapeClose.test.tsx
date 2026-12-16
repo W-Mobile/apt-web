@@ -38,3 +38,19 @@ describe('Escape closes the top layer', () => {
     expect(closeDrawer).not.toHaveBeenCalled();
   });
 });
+
+describe('overlay placement', () => {
+  it('renders modal and drawer overlays on the body, outside spaced page content', () => {
+    render(
+      <div className="space-y-5" data-testid="page">
+        <p>Sidan</p>
+        <AddPeopleDrawer clubId="c1" clubName="Test Basketklubb" teams={[]} onClose={vi.fn()} onChanged={vi.fn()} />
+        <Modal title="Nytt lag" onClose={vi.fn()} footer={null}>x</Modal>
+      </div>,
+    );
+    for (const dialog of screen.getAllByRole('dialog')) {
+      const overlay = dialog.getAttribute('aria-label') === 'Lägg till personer' ? dialog.parentElement! : dialog;
+      expect(overlay.parentElement).toBe(document.body);
+    }
+  });
+});

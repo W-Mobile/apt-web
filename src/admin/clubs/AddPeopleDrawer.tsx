@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
 import { ClubMember, ClubRole, Team, createDraft, createTeam } from './club-api';
@@ -121,7 +122,8 @@ export function AddPeopleDrawer({
   const onEnter = (e: React.KeyboardEvent) => e.key === 'Enter' && void handleAdd();
   useEscapeClose(onClose);
 
-  return (
+  // On the body: inside page content (e.g. space-y-*) the overlay got a top margin.
+  return createPortal(
     <div className="fixed inset-0 z-40 flex justify-end bg-black/50">
       <div
         role="dialog"
@@ -263,6 +265,7 @@ export function AddPeopleDrawer({
 
         <p className="text-xs text-stone-500 border-t border-stone-800 pt-3">Inget skickas förrän du trycker på Skicka inbjudningar.</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
