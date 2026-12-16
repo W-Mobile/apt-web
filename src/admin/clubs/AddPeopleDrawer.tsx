@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
 import { ClubMember, ClubRole, Team, createDraft, createTeam } from './club-api';
@@ -41,6 +41,8 @@ export function AddPeopleDrawer({
   const [lastName, setLastName] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // A ref, not only state: a second Enter can arrive before the re-render.
+  const addingRef = useRef(false);
   const [added, setAdded] = useState<ClubMember[]>([]);
 
   const [newTeamOpen, setNewTeamOpen] = useState(false);
@@ -60,6 +62,7 @@ export function AddPeopleDrawer({
   const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? '';
 
   async function handleAdd() {
+    if (addingRef.current) return;
     setFormError(null);
     if (!email.trim() || !firstName.trim() || !lastName.trim()) {
       setFormError('Fyll i e-post, förnamn och efternamn.');
@@ -73,6 +76,7 @@ export function AddPeopleDrawer({
       setFormError('Välj lag.');
       return;
     }
+    addingRef.current = true;
     setAdding(true);
     try {
       const draft = await createDraft({ clubID: clubId, email, firstName, lastName, role, teamIDs: teamIds });
@@ -84,6 +88,7 @@ export function AddPeopleDrawer({
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Kunde inte lägga till raden.');
     } finally {
+      addingRef.current = false;
       setAdding(false);
     }
   }

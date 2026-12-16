@@ -122,4 +122,17 @@ describe('AddPeopleDrawer', () => {
     expect(within(drawer).getByText('Det finns redan ett lag som heter u16.')).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: 'Skapa' })).toBeDisabled();
   });
+
+  it('creates one draft when Enter is pressed twice', async () => {
+    let finish: (value: ClubMember) => void = () => {};
+    mockCreateDraft.mockImplementation((input) => new Promise<ClubMember>((resolve) => { finish = () => resolve(draftFrom(input)); }));
+    const user = userEvent.setup();
+    const { drawer } = renderDrawer({ initialTeamIds: ['u16'] });
+    await user.type(within(drawer).getByLabelText('E-post'), 'a@example.com');
+    await user.type(within(drawer).getByLabelText('Förnamn'), 'Player');
+    await user.type(within(drawer).getByLabelText('Efternamn'), 'One{Enter}{Enter}');
+    expect(mockCreateDraft).toHaveBeenCalledTimes(1);
+    finish(draftFrom({ email: 'a@example.com', firstName: 'Player', lastName: 'One', role: 'PLAYER', teamIDs: ['u16'] }));
+    await waitFor(() => expect(within(drawer).getByLabelText('E-post')).toHaveValue(''));
+  });
 });
