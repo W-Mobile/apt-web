@@ -152,6 +152,9 @@ const CHECK_LABELS: Record<DraftCheckCode, string> = {
   // Players with an account get an invitation in the app and join when they
   // accept; coaches are added straight away. Neither gets a new password.
   EXISTING_ACCOUNT: 'Befintligt konto – inget nytt lösenord',
+  TEAM_REQUIRED: 'Välj lag.',
+  TEAM_NOT_FOUND: 'Laget finns inte i klubben',
+  PLAYER_MULTIPLE_TEAMS: 'En spelare kan bara vara i ett lag',
   COACH_REQUIRED: 'Välj klubbcoach',
   COACH_NOT_FOUND: 'Klubbcoachen finns inte i klubben',
 };
@@ -223,6 +226,17 @@ const RESULT_MESSAGES: Record<string, string> = {
   COACH_NOT_FOUND: 'Klubbcoachen finns inte',
   DIFFERENT_CLUB: 'Tillhör en annan klubb',
   NOT_AN_ACTIVE_PLAYER: 'Inte en aktiv spelare',
+  NOT_A_COACH: 'Personen är inte tränare',
+  NOT_A_PLAYER: 'Personen är inte spelare',
+  CLUB_NOT_FOUND: 'Klubben finns inte',
+  TEAM_NAME_REQUIRED: 'Ange ett lagnamn',
+  TEAM_NAME_TOO_LONG: 'Lagnamnet får vara högst 30 tecken',
+  TEAM_NAME_TAKEN: 'Det finns redan ett lag med det namnet',
+  TARGET_TEAM_REQUIRED: 'Välj ett lag att flytta spelarna till',
+  TARGET_TEAM_INVALID: 'Det valda laget går inte att flytta till',
+  UNKNOWN_TEAMS: 'Filen innehåller lag som inte finns',
+  TOO_MANY_ROWS: 'För många rader i ett anrop',
+  PLAYER_ALREADY_IN_TEAM: 'Spelaren är redan i ett lag',
 };
 
 /** Swedish text for a backend result/error code (comma-separated codes allowed). */

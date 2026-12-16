@@ -25,7 +25,7 @@ function club(fields: Partial<Club>): Club {
 }
 
 function member(fields: Partial<ClubMember>): ClubMember {
-  return { id: Math.random().toString(), clubID: 'c1', email: 'x@x.se', firstName: 'A', lastName: 'B', role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
+  return { id: Math.random().toString(), clubID: 'c1', email: 'x@x.se', firstName: 'A', lastName: 'B', role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, teamIDs: [], userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
 }
 
 describe('buildClubRows', () => {

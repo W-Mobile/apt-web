@@ -47,6 +47,7 @@ function member(fields: Partial<ClubMember>): ClubMember {
     status: 'DRAFT',
     coachMemberID: null,
     coachEmail: null,
+    teamIDs: [],
     userID: null,
     invitedAt: null,
     joinedAt: null,

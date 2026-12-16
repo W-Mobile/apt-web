@@ -21,7 +21,7 @@ vi.mock('./club-api', async (importOriginal) => ({
 const club: Club = { id: 'c1', name: 'Kvarnby Basket', contactName: null, contactEmail: null, licenseLimit: 50, startDate: '2026-09-01', endDate: '2027-08-31', createdAt: '' };
 
 function member(fields: Partial<ClubMember> & { id: string }): ClubMember {
-  return { clubID: 'c1', email: `${fields.id}@x.se`, firstName: fields.id, lastName: 'Test', role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
+  return { clubID: 'c1', email: `${fields.id}@x.se`, firstName: fields.id, lastName: 'Test', role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, teamIDs: [], userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
 }
 
 const sara = member({ id: 'sara', firstName: 'Sara', lastName: 'Lind', role: 'COACH', status: 'JOINED' });

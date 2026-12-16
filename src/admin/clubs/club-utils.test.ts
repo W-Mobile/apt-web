@@ -27,6 +27,7 @@ function member(fields: Partial<ClubMember>): ClubMember {
     status: 'DRAFT',
     coachMemberID: null,
     coachEmail: null,
+    teamIDs: [],
     userID: null,
     invitedAt: null,
     joinedAt: null,
@@ -148,6 +149,13 @@ describe('send planning', () => {
     expect(sendSummary(1, 22, 'Kvarnby Basket')).toBe('Skicka 1 klubbcoach- och 22 spelarinbjudningar till Kvarnby Basket?');
     expect(sendSummary(1, 0, 'Kvarnby Basket')).toBe('Skicka 1 klubbcoachinbjudan till Kvarnby Basket?');
     expect(sendSummary(0, 3, 'Kvarnby Basket')).toBe('Skicka 3 spelarinbjudningar till Kvarnby Basket?');
+  });
+
+  it('translates team codes', () => {
+    expect(resultMessage('TEAM_REQUIRED')).toBe('Välj lag.');
+    expect(resultMessage('PLAYER_MULTIPLE_TEAMS')).toBe('En spelare kan bara vara i ett lag');
+    expect(resultMessage('TEAM_NAME_TAKEN')).toBe('Det finns redan ett lag med det namnet');
+    expect(resultMessage('TARGET_TEAM_REQUIRED')).toBe('Välj ett lag att flytta spelarna till');
   });
 
   it('translates backend codes', () => {
