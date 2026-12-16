@@ -2167,6 +2167,27 @@
               "isRequired": false,
               "attributes": []
             },
+            "performedWeight": {
+              "name": "performedWeight",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
+            "performedReps": {
+              "name": "performedReps",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "performedSets": {
+              "name": "performedSets",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
             "completedAt": {
               "name": "completedAt",
               "isArray": false,
@@ -4510,6 +4531,27 @@
               "isRequired": false,
               "attributes": []
             },
+            "performedWeight": {
+              "name": "performedWeight",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
+            "performedReps": {
+              "name": "performedReps",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "performedSets": {
+              "name": "performedSets",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
             "performedAt": {
               "name": "performedAt",
               "isArray": false,
@@ -4725,6 +4767,27 @@
               "name": "weight",
               "isArray": false,
               "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "performedWeight": {
+              "name": "performedWeight",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
+            "performedReps": {
+              "name": "performedReps",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "performedSets": {
+              "name": "performedSets",
+              "isArray": false,
+              "type": "Int",
               "isRequired": false,
               "attributes": []
             },
@@ -7050,6 +7113,20 @@
               "isRequired": true,
               "attributes": []
             },
+            "teamsMigratedAt": {
+              "name": "teamsMigratedAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamsMigrationStartedAt": {
+              "name": "teamsMigrationStartedAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            },
             "members": {
               "name": "members",
               "isArray": true,
@@ -7066,11 +7143,43 @@
                 ]
               }
             },
+            "teams": {
+              "name": "teams",
+              "isArray": true,
+              "type": {
+                "model": "Team"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true,
+              "association": {
+                "connectionType": "HAS_MANY",
+                "associatedWith": [
+                  "clubID"
+                ]
+              }
+            },
             "assignments": {
               "name": "assignments",
               "isArray": true,
               "type": {
                 "model": "Assignment"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true,
+              "association": {
+                "connectionType": "HAS_MANY",
+                "associatedWith": [
+                  "clubID"
+                ]
+              }
+            },
+            "coachUpdates": {
+              "name": "coachUpdates",
+              "isArray": true,
+              "type": {
+                "model": "CoachUpdate"
               },
               "isRequired": false,
               "attributes": [],
@@ -7289,6 +7398,14 @@
               "isRequired": false,
               "attributes": []
             },
+            "teamIDs": {
+              "name": "teamIDs",
+              "isArray": true,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            },
             "createdAt": {
               "name": "createdAt",
               "isArray": false,
@@ -7369,6 +7486,338 @@
                       "update",
                       "delete",
                       "read"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "primaryKeyInfo": {
+            "isCustomPrimaryKey": false,
+            "primaryKeyFieldName": "id",
+            "sortKeyFieldNames": []
+          }
+        },
+        "Team": {
+          "name": "Team",
+          "fields": {
+            "id": {
+              "name": "id",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "club": {
+              "name": "club",
+              "isArray": false,
+              "type": {
+                "model": "Club"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "association": {
+                "connectionType": "BELONGS_TO",
+                "targetNames": [
+                  "clubID"
+                ]
+              }
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "nameKey": {
+              "name": "nameKey",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "createdAt": {
+              "name": "createdAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            },
+            "updatedAt": {
+              "name": "updatedAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            }
+          },
+          "syncable": true,
+          "pluralName": "Teams",
+          "attributes": [
+            {
+              "type": "model",
+              "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "teamsByClubID",
+                "queryField": "listTeamByClubID",
+                "fields": [
+                  "clubID"
+                ]
+              }
+            },
+            {
+              "type": "auth",
+              "properties": {
+                "rules": [
+                  {
+                    "groupClaim": "cognito:groups",
+                    "provider": "userPools",
+                    "allow": "groups",
+                    "operations": [
+                      "read"
+                    ],
+                    "groups": [
+                      "ADMINS"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "primaryKeyInfo": {
+            "isCustomPrimaryKey": false,
+            "primaryKeyFieldName": "id",
+            "sortKeyFieldNames": []
+          }
+        },
+        "TeamCoach": {
+          "name": "TeamCoach",
+          "fields": {
+            "id": {
+              "name": "id",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "coachMemberID": {
+              "name": "coachMemberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "createdAt": {
+              "name": "createdAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            },
+            "updatedAt": {
+              "name": "updatedAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            }
+          },
+          "syncable": true,
+          "pluralName": "TeamCoaches",
+          "attributes": [
+            {
+              "type": "model",
+              "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "teamCoachesByClubID",
+                "queryField": "listTeamCoachByClubID",
+                "fields": [
+                  "clubID"
+                ]
+              }
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "teamCoachesByTeamID",
+                "queryField": "listTeamCoachByTeamID",
+                "fields": [
+                  "teamID"
+                ]
+              }
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "teamCoachesByCoachMemberID",
+                "queryField": "listTeamCoachByCoachMemberID",
+                "fields": [
+                  "coachMemberID"
+                ]
+              }
+            },
+            {
+              "type": "auth",
+              "properties": {
+                "rules": [
+                  {
+                    "groupClaim": "cognito:groups",
+                    "provider": "userPools",
+                    "allow": "groups",
+                    "operations": [
+                      "read"
+                    ],
+                    "groups": [
+                      "ADMINS"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "primaryKeyInfo": {
+            "isCustomPrimaryKey": false,
+            "primaryKeyFieldName": "id",
+            "sortKeyFieldNames": []
+          }
+        },
+        "TeamPlayer": {
+          "name": "TeamPlayer",
+          "fields": {
+            "id": {
+              "name": "id",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "playerMemberID": {
+              "name": "playerMemberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "since": {
+              "name": "since",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": true,
+              "attributes": []
+            },
+            "createdAt": {
+              "name": "createdAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            },
+            "updatedAt": {
+              "name": "updatedAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            }
+          },
+          "syncable": true,
+          "pluralName": "TeamPlayers",
+          "attributes": [
+            {
+              "type": "model",
+              "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "teamPlayersByClubID",
+                "queryField": "listTeamPlayerByClubID",
+                "fields": [
+                  "clubID"
+                ]
+              }
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "teamPlayersByTeamID",
+                "queryField": "listTeamPlayerByTeamID",
+                "fields": [
+                  "teamID"
+                ]
+              }
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "teamPlayersByPlayerMemberID",
+                "queryField": "listTeamPlayerByPlayerMemberID",
+                "fields": [
+                  "playerMemberID"
+                ]
+              }
+            },
+            {
+              "type": "auth",
+              "properties": {
+                "rules": [
+                  {
+                    "groupClaim": "cognito:groups",
+                    "provider": "userPools",
+                    "allow": "groups",
+                    "operations": [
+                      "read"
+                    ],
+                    "groups": [
+                      "ADMINS"
                     ]
                   }
                 ]
@@ -7487,6 +7936,13 @@
               "isRequired": false,
               "attributes": []
             },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
             "recipients": {
               "name": "recipients",
               "isArray": true,
@@ -7534,6 +7990,16 @@
                 "queryField": "listAssignmentByCoachMemberID",
                 "fields": [
                   "coachMemberID"
+                ]
+              }
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "assignmentsByTeamID",
+                "queryField": "listAssignmentByTeamID",
+                "fields": [
+                  "teamID"
                 ]
               }
             },
@@ -7832,6 +8298,321 @@
             "primaryKeyFieldName": "id",
             "sortKeyFieldNames": []
           }
+        },
+        "CoachUpdate": {
+          "name": "CoachUpdate",
+          "fields": {
+            "id": {
+              "name": "id",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "club": {
+              "name": "club",
+              "isArray": false,
+              "type": {
+                "model": "Club"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "association": {
+                "connectionType": "BELONGS_TO",
+                "targetNames": [
+                  "clubID"
+                ]
+              }
+            },
+            "coachMemberID": {
+              "name": "coachMemberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "coachUserID": {
+              "name": "coachUserID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "content": {
+              "name": "content",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "sentAt": {
+              "name": "sentAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": true,
+              "attributes": []
+            },
+            "withdrawnAt": {
+              "name": "withdrawnAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            },
+            "audience": {
+              "name": "audience",
+              "isArray": false,
+              "type": {
+                "enum": "CoachUpdateAudience"
+              },
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "recipients": {
+              "name": "recipients",
+              "isArray": true,
+              "type": {
+                "model": "CoachUpdateRecipient"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true,
+              "association": {
+                "connectionType": "HAS_MANY",
+                "associatedWith": [
+                  "updateID"
+                ]
+              }
+            },
+            "createdAt": {
+              "name": "createdAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            },
+            "updatedAt": {
+              "name": "updatedAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            }
+          },
+          "syncable": true,
+          "pluralName": "CoachUpdates",
+          "attributes": [
+            {
+              "type": "model",
+              "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "coachUpdatesByCoachMemberID",
+                "queryField": "listCoachUpdateByCoachMemberID",
+                "fields": [
+                  "coachMemberID"
+                ]
+              }
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "coachUpdatesByTeamID",
+                "queryField": "listCoachUpdateByTeamID",
+                "fields": [
+                  "teamID"
+                ]
+              }
+            },
+            {
+              "type": "auth",
+              "properties": {
+                "rules": [
+                  {
+                    "groupClaim": "cognito:groups",
+                    "provider": "userPools",
+                    "allow": "groups",
+                    "groups": [
+                      "ADMINS"
+                    ],
+                    "operations": [
+                      "create",
+                      "update",
+                      "delete",
+                      "read"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "primaryKeyInfo": {
+            "isCustomPrimaryKey": false,
+            "primaryKeyFieldName": "id",
+            "sortKeyFieldNames": []
+          }
+        },
+        "CoachUpdateRecipient": {
+          "name": "CoachUpdateRecipient",
+          "fields": {
+            "id": {
+              "name": "id",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "updateID": {
+              "name": "updateID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "update": {
+              "name": "update",
+              "isArray": false,
+              "type": {
+                "model": "CoachUpdate"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "association": {
+                "connectionType": "BELONGS_TO",
+                "targetNames": [
+                  "updateID"
+                ]
+              }
+            },
+            "playerMemberID": {
+              "name": "playerMemberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "playerUserID": {
+              "name": "playerUserID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": {
+                "enum": "CoachUpdateRecipientStatus"
+              },
+              "isRequired": false,
+              "attributes": []
+            },
+            "readAt": {
+              "name": "readAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            },
+            "createdAt": {
+              "name": "createdAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            },
+            "updatedAt": {
+              "name": "updatedAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            }
+          },
+          "syncable": true,
+          "pluralName": "CoachUpdateRecipients",
+          "attributes": [
+            {
+              "type": "model",
+              "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "coachUpdateRecipientsByUpdateID",
+                "queryField": "listCoachUpdateRecipientByUpdateID",
+                "fields": [
+                  "updateID"
+                ]
+              }
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "coachUpdateRecipientsByPlayerMemberID",
+                "queryField": "listCoachUpdateRecipientByPlayerMemberID",
+                "fields": [
+                  "playerMemberID"
+                ]
+              }
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "coachUpdateRecipientsByPlayerUserID",
+                "queryField": "listCoachUpdateRecipientByPlayerUserID",
+                "fields": [
+                  "playerUserID"
+                ]
+              }
+            },
+            {
+              "type": "auth",
+              "properties": {
+                "rules": [
+                  {
+                    "groupClaim": "cognito:groups",
+                    "provider": "userPools",
+                    "allow": "groups",
+                    "groups": [
+                      "ADMINS"
+                    ],
+                    "operations": [
+                      "create",
+                      "update",
+                      "delete",
+                      "read"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "primaryKeyInfo": {
+            "isCustomPrimaryKey": false,
+            "primaryKeyFieldName": "id",
+            "sortKeyFieldNames": []
+          }
         }
       },
       "enums": {
@@ -7905,6 +8686,20 @@
             "NOT_STARTED",
             "STARTED",
             "COMPLETED"
+          ]
+        },
+        "CoachUpdateAudience": {
+          "name": "CoachUpdateAudience",
+          "values": [
+            "ALL",
+            "SELECTED"
+          ]
+        },
+        "CoachUpdateRecipientStatus": {
+          "name": "CoachUpdateRecipientStatus",
+          "values": [
+            "UNREAD",
+            "READ"
           ]
         }
       },
@@ -8025,6 +8820,46 @@
             }
           }
         },
+        "DraftTeamSummary": {
+          "name": "DraftTeamSummary",
+          "fields": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "coachDrafts": {
+              "name": "coachDrafts",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "playerDrafts": {
+              "name": "playerDrafts",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "missingCoach": {
+              "name": "missingCoach",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": true,
+              "attributes": []
+            }
+          }
+        },
         "ClubDraftValidation": {
           "name": "ClubDraftValidation",
           "fields": {
@@ -8048,6 +8883,415 @@
               "type": {
                 "nonModel": "ClubDraftCheck"
               },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            },
+            "teams": {
+              "name": "teams",
+              "isArray": true,
+              "type": {
+                "nonModel": "DraftTeamSummary"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            }
+          }
+        },
+        "ImportRow": {
+          "name": "ImportRow",
+          "fields": {
+            "firstName": {
+              "name": "firstName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "lastName": {
+              "name": "lastName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "email": {
+              "name": "email",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "role": {
+              "name": "role",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "team": {
+              "name": "team",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "ImportResult": {
+          "name": "ImportResult",
+          "fields": {
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "unknownTeams": {
+              "name": "unknownTeams",
+              "isArray": true,
+              "type": "String",
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            },
+            "createdTeams": {
+              "name": "createdTeams",
+              "isArray": true,
+              "type": {
+                "nonModel": "TeamRef"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            },
+            "memberIDs": {
+              "name": "memberIDs",
+              "isArray": true,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            },
+            "importedCount": {
+              "name": "importedCount",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "needsActionCount": {
+              "name": "needsActionCount",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "TeamMigrationSummary": {
+          "name": "TeamMigrationSummary",
+          "fields": {
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "alreadyMigrated": {
+              "name": "alreadyMigrated",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamsCreated": {
+              "name": "teamsCreated",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "coachesLinked": {
+              "name": "coachesLinked",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "playersLinked": {
+              "name": "playersLinked",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "draftsUpdated": {
+              "name": "draftsUpdated",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "assignmentsUpdated": {
+              "name": "assignmentsUpdated",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "updatesUpdated": {
+              "name": "updatesUpdated",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "dryRun": {
+              "name": "dryRun",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
+            },
+            "plan": {
+              "name": "plan",
+              "isArray": false,
+              "type": {
+                "nonModel": "TeamMigrationPlan"
+              },
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "TeamMigrationPlan": {
+          "name": "TeamMigrationPlan",
+          "fields": {
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "clubName": {
+              "name": "clubName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "skip": {
+              "name": "skip",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teams": {
+              "name": "teams",
+              "isArray": true,
+              "type": {
+                "nonModel": "TeamMigrationPlannedTeam"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            }
+          }
+        },
+        "TeamMigrationPlannedTeam": {
+          "name": "TeamMigrationPlannedTeam",
+          "fields": {
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "isNew": {
+              "name": "isNew",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
+            },
+            "renamedFrom": {
+              "name": "renamedFrom",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "truncated": {
+              "name": "truncated",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
+            },
+            "noTeam": {
+              "name": "noTeam",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
+            },
+            "coachMemberID": {
+              "name": "coachMemberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "coachName": {
+              "name": "coachName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "nameFromEmail": {
+              "name": "nameFromEmail",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
+            },
+            "players": {
+              "name": "players",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "drafts": {
+              "name": "drafts",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "assignments": {
+              "name": "assignments",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "updates": {
+              "name": "updates",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "TeamMigrationResult": {
+          "name": "TeamMigrationResult",
+          "fields": {
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "clubs": {
+              "name": "clubs",
+              "isArray": true,
+              "type": {
+                "nonModel": "TeamMigrationSummary"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            }
+          }
+        },
+        "TeamRef": {
+          "name": "TeamRef",
+          "fields": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            }
+          }
+        },
+        "TeamResult": {
+          "name": "TeamResult",
+          "fields": {
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "team": {
+              "name": "team",
+              "isArray": false,
+              "type": {
+                "nonModel": "TeamRef"
+              },
+              "isRequired": false,
+              "attributes": []
+            },
+            "movedCount": {
+              "name": "movedCount",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "failedMemberIDs": {
+              "name": "failedMemberIDs",
+              "isArray": true,
+              "type": "ID",
               "isRequired": false,
               "attributes": [],
               "isArrayNullable": true
@@ -8136,12 +9380,103 @@
               "isRequired": false,
               "attributes": []
             },
+            "teams": {
+              "name": "teams",
+              "isArray": true,
+              "type": {
+                "nonModel": "MyTeam"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            },
+            "team": {
+              "name": "team",
+              "isArray": false,
+              "type": {
+                "nonModel": "TeamRef"
+              },
+              "isRequired": false,
+              "attributes": []
+            },
+            "coaches": {
+              "name": "coaches",
+              "isArray": true,
+              "type": {
+                "nonModel": "TeamCoachRef"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            },
             "joinedAt": {
               "name": "joinedAt",
               "isArray": false,
               "type": "AWSDateTime",
               "isRequired": false,
               "attributes": []
+            },
+            "clubEndDate": {
+              "name": "clubEndDate",
+              "isArray": false,
+              "type": "AWSDate",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "TeamCoachRef": {
+          "name": "TeamCoachRef",
+          "fields": {
+            "memberID": {
+              "name": "memberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            }
+          }
+        },
+        "MyTeam": {
+          "name": "MyTeam",
+          "fields": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "playerCount": {
+              "name": "playerCount",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "coaches": {
+              "name": "coaches",
+              "isArray": true,
+              "type": {
+                "nonModel": "TeamCoachRef"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": false
             }
           }
         },
@@ -8164,6 +9499,35 @@
             },
             "coachName": {
               "name": "coachName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamName": {
+              "name": "teamName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "coachNames": {
+              "name": "coachNames",
+              "isArray": true,
+              "type": "String",
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": false
+            },
+            "invitedByName": {
+              "name": "invitedByName",
               "isArray": false,
               "type": "String",
               "isRequired": false,
@@ -8307,6 +9671,20 @@
               "name": "lastActiveAt",
               "isArray": false,
               "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamName": {
+              "name": "teamName",
+              "isArray": false,
+              "type": "String",
               "isRequired": false,
               "attributes": []
             }
@@ -8722,6 +10100,48 @@
               "type": "Int",
               "isRequired": false,
               "attributes": []
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamName": {
+              "name": "teamName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "audience": {
+              "name": "audience",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "senderMemberID": {
+              "name": "senderMemberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "senderName": {
+              "name": "senderName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "isMine": {
+              "name": "isMine",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
             }
           }
         },
@@ -8954,6 +10374,13 @@
               "isRequired": false,
               "attributes": []
             },
+            "isMine": {
+              "name": "isMine",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
+            },
             "status": {
               "name": "status",
               "isArray": false,
@@ -9044,6 +10471,301 @@
                 "nonModel": "AssignedSession"
               },
               "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "CoachUpdateSummary": {
+          "name": "CoachUpdateSummary",
+          "fields": {
+            "updateID": {
+              "name": "updateID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "content": {
+              "name": "content",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "sentAt": {
+              "name": "sentAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            },
+            "withdrawnAt": {
+              "name": "withdrawnAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            },
+            "audience": {
+              "name": "audience",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "total": {
+              "name": "total",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "read": {
+              "name": "read",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "teamName": {
+              "name": "teamName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "senderMemberID": {
+              "name": "senderMemberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false,
+              "attributes": []
+            },
+            "senderName": {
+              "name": "senderName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "isMine": {
+              "name": "isMine",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "CoachUpdateResult": {
+          "name": "CoachUpdateResult",
+          "fields": {
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "update": {
+              "name": "update",
+              "isArray": false,
+              "type": {
+                "nonModel": "CoachUpdateSummary"
+              },
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "CoachUpdateList": {
+          "name": "CoachUpdateList",
+          "fields": {
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "updates": {
+              "name": "updates",
+              "isArray": true,
+              "type": {
+                "nonModel": "CoachUpdateSummary"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            }
+          }
+        },
+        "CoachUpdateForMe": {
+          "name": "CoachUpdateForMe",
+          "fields": {
+            "updateID": {
+              "name": "updateID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "content": {
+              "name": "content",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "sentAt": {
+              "name": "sentAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            },
+            "coachName": {
+              "name": "coachName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "clubName": {
+              "name": "clubName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "readAt": {
+              "name": "readAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "CoachUpdateForMeList": {
+          "name": "CoachUpdateForMeList",
+          "fields": {
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "updates": {
+              "name": "updates",
+              "isArray": true,
+              "type": {
+                "nonModel": "CoachUpdateForMe"
+              },
+              "isRequired": false,
+              "attributes": [],
+              "isArrayNullable": true
+            }
+          }
+        },
+        "CoachUpdateActionResult": {
+          "name": "CoachUpdateActionResult",
+          "fields": {
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "update": {
+              "name": "update",
+              "isArray": false,
+              "type": {
+                "nonModel": "CoachUpdateForMe"
+              },
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "DeviceTokenResult": {
+          "name": "DeviceTokenResult",
+          "fields": {
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "AssignmentProgressSignal": {
+          "name": "AssignmentProgressSignal",
+          "fields": {
+            "coachOwner": {
+              "name": "coachOwner",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "assignmentID": {
+              "name": "assignmentID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
               "attributes": []
             }
           }
@@ -9413,7 +11135,15 @@
           "type": {
             "nonModel": "ClubPlayerList"
           },
-          "isRequired": false
+          "isRequired": false,
+          "arguments": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false
+            }
+          }
         },
         "getPlayerProgress": {
           "name": "getPlayerProgress",
@@ -9437,7 +11167,15 @@
           "type": {
             "nonModel": "AssignmentList"
           },
-          "isRequired": false
+          "isRequired": false,
+          "arguments": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false
+            }
+          }
         },
         "getAssignmentProgress": {
           "name": "getAssignmentProgress",
@@ -9460,6 +11198,30 @@
           "isArray": false,
           "type": {
             "nonModel": "AssignedSessionList"
+          },
+          "isRequired": false
+        },
+        "listMyUpdates": {
+          "name": "listMyUpdates",
+          "isArray": false,
+          "type": {
+            "nonModel": "CoachUpdateList"
+          },
+          "isRequired": false,
+          "arguments": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false
+            }
+          }
+        },
+        "listUpdatesForMe": {
+          "name": "listUpdatesForMe",
+          "isArray": false,
+          "type": {
+            "nonModel": "CoachUpdateForMeList"
           },
           "isRequired": false
         }
@@ -9556,8 +11318,163 @@
             }
           }
         },
-        "adminChangeClubCoach": {
-          "name": "adminChangeClubCoach",
+        "adminImportClubDrafts": {
+          "name": "adminImportClubDrafts",
+          "isArray": false,
+          "type": {
+            "nonModel": "ImportResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            },
+            "rows": {
+              "name": "rows",
+              "isArray": true,
+              "type": {
+                "input": "ImportRowInput"
+              },
+              "isRequired": false,
+              "isArrayNullable": false
+            },
+            "defaultRole": {
+              "name": "defaultRole",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "defaultTeamIDs": {
+              "name": "defaultTeamIDs",
+              "isArray": true,
+              "type": "ID",
+              "isRequired": false,
+              "isArrayNullable": true
+            },
+            "createMissingTeams": {
+              "name": "createMissingTeams",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false
+            }
+          }
+        },
+        "adminMigrateClubTeams": {
+          "name": "adminMigrateClubTeams",
+          "isArray": false,
+          "type": {
+            "nonModel": "TeamMigrationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            },
+            "dryRun": {
+              "name": "dryRun",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false
+            }
+          }
+        },
+        "adminCreateTeam": {
+          "name": "adminCreateTeam",
+          "isArray": false,
+          "type": {
+            "nonModel": "TeamResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "clubID": {
+              "name": "clubID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "adminRenameTeam": {
+          "name": "adminRenameTeam",
+          "isArray": false,
+          "type": {
+            "nonModel": "TeamResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "adminDeleteTeam": {
+          "name": "adminDeleteTeam",
+          "isArray": false,
+          "type": {
+            "nonModel": "TeamResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            },
+            "targetTeamID": {
+              "name": "targetTeamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false
+            }
+          }
+        },
+        "adminAddTeamCoaches": {
+          "name": "adminAddTeamCoaches",
+          "isArray": false,
+          "type": {
+            "nonModel": "ClubOperationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            },
+            "coachMemberIDs": {
+              "name": "coachMemberIDs",
+              "isArray": true,
+              "type": "ID",
+              "isRequired": false,
+              "isArrayNullable": false
+            }
+          }
+        },
+        "adminMovePlayers": {
+          "name": "adminMovePlayers",
           "isArray": false,
           "type": {
             "nonModel": "ClubOperationResult"
@@ -9571,11 +11488,56 @@
               "isRequired": false,
               "isArrayNullable": false
             },
+            "targetTeamID": {
+              "name": "targetTeamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            }
+          }
+        },
+        "adminRemoveTeamCoach": {
+          "name": "adminRemoveTeamCoach",
+          "isArray": false,
+          "type": {
+            "nonModel": "ClubOperationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            },
             "coachMemberID": {
               "name": "coachMemberID",
               "isArray": false,
               "type": "ID",
               "isRequired": true
+            }
+          }
+        },
+        "adminSetCoachTeams": {
+          "name": "adminSetCoachTeams",
+          "isArray": false,
+          "type": {
+            "nonModel": "ClubOperationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "coachMemberID": {
+              "name": "coachMemberID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            },
+            "teamIDs": {
+              "name": "teamIDs",
+              "isArray": true,
+              "type": "ID",
+              "isRequired": false,
+              "isArrayNullable": false
             }
           }
         },
@@ -9630,6 +11592,12 @@
               "name": "dryRun",
               "isArray": false,
               "type": "Boolean",
+              "isRequired": false
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
               "isRequired": false
             }
           }
@@ -9744,6 +11712,18 @@
               "isArray": false,
               "type": "String",
               "isRequired": false
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false
+            },
+            "audience": {
+              "name": "audience",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
             }
           }
         },
@@ -9814,6 +11794,117 @@
               "isArray": false,
               "type": "ID",
               "isRequired": true
+            }
+          }
+        },
+        "publishAssignmentProgress": {
+          "name": "publishAssignmentProgress",
+          "isArray": false,
+          "type": {
+            "nonModel": "AssignmentProgressSignal"
+          },
+          "isRequired": false,
+          "arguments": {
+            "coachOwner": {
+              "name": "coachOwner",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "assignmentID": {
+              "name": "assignmentID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            }
+          }
+        },
+        "postCoachUpdate": {
+          "name": "postCoachUpdate",
+          "isArray": false,
+          "type": {
+            "nonModel": "CoachUpdateResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "content": {
+              "name": "content",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "playerMemberIDs": {
+              "name": "playerMemberIDs",
+              "isArray": true,
+              "type": "ID",
+              "isRequired": false,
+              "isArrayNullable": true
+            },
+            "teamID": {
+              "name": "teamID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": false
+            },
+            "audience": {
+              "name": "audience",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "withdrawCoachUpdate": {
+          "name": "withdrawCoachUpdate",
+          "isArray": false,
+          "type": {
+            "nonModel": "CoachUpdateResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "updateID": {
+              "name": "updateID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            }
+          }
+        },
+        "markUpdateRead": {
+          "name": "markUpdateRead",
+          "isArray": false,
+          "type": {
+            "nonModel": "CoachUpdateActionResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "updateID": {
+              "name": "updateID",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true
+            }
+          }
+        },
+        "registerDeviceToken": {
+          "name": "registerDeviceToken",
+          "isArray": false,
+          "type": {
+            "nonModel": "DeviceTokenResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "token": {
+              "name": "token",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "platform": {
+              "name": "platform",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
             }
           }
         },
@@ -9890,7 +11981,60 @@
           "isRequired": false
         }
       },
+      "subscriptions": {
+        "onAssignmentProgressChanged": {
+          "name": "onAssignmentProgressChanged",
+          "isArray": false,
+          "type": {
+            "nonModel": "AssignmentProgressSignal"
+          },
+          "isRequired": false,
+          "arguments": {
+            "coachOwner": {
+              "name": "coachOwner",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        }
+      },
       "inputs": {
+        "ImportRowInput": {
+          "name": "ImportRowInput",
+          "attributes": {
+            "firstName": {
+              "name": "firstName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "lastName": {
+              "name": "lastName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "email": {
+              "name": "email",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "role": {
+              "name": "role",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "team": {
+              "name": "team",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
         "PlayerInviteInput": {
           "name": "PlayerInviteInput",
           "attributes": {
