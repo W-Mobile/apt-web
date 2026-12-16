@@ -27,14 +27,10 @@ export function StatusPill({ status }: { status: MemberStatus | null }) {
   );
 }
 
-export function NoCoachPill() {
-  return <span className={`${PILL} text-red-300 bg-red-500/10 border-red-500/20`}>Ingen klubbcoach</span>;
-}
-
 export function RolePill({ role }: { role: ClubRole | null }) {
   return (
     <span className="inline-flex rounded-md bg-stone-800 border border-stone-700 px-2 py-0.5 text-xs text-stone-300">
-      {role === 'COACH' ? 'Klubbcoach' : 'Spelare'}
+      {role === 'COACH' ? 'Tränare' : 'Spelare'}
     </span>
   );
 }
@@ -110,8 +106,8 @@ export function FilterPills<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-xs uppercase tracking-wider text-stone-500 mr-1 w-24">{label}</span>
+    <div role="group" aria-label={label} className="flex items-center gap-2 flex-wrap">
+      <span aria-hidden="true" className="text-xs uppercase tracking-wider text-stone-500 mr-1 w-24">{label}</span>
       {options.map((opt) => (
         <button
           key={opt.value}
@@ -138,6 +134,10 @@ export function StatTile({ value, label, warning }: { value: ReactNode; label: s
       <div className="text-xs uppercase tracking-wider text-stone-500 mt-0.5">{label}</div>
     </div>
   );
+}
+
+export function TeamChip({ name }: { name: string }) {
+  return <span className="inline-flex rounded-md bg-stone-800 border border-stone-700 px-2 py-0.5 text-xs text-stone-200 whitespace-nowrap">{name}</span>;
 }
 
 export function MemberAvatar({ member, size = 'md' }: { member: ClubMember; size?: 'sm' | 'md' | 'lg' }) {

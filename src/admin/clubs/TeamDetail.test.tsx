@@ -11,6 +11,7 @@ const mockListTeams = vi.fn();
 const mockRemoveTeamCoach = vi.fn();
 const mockAddTeamCoaches = vi.fn();
 const mockRenameTeam = vi.fn();
+const mockValidate = vi.fn();
 const mockDeleteTeam = vi.fn();
 const mockNavigate = vi.fn();
 
@@ -23,6 +24,7 @@ vi.mock('./club-api', async (importOriginal) => ({
   addTeamCoaches: (...args: unknown[]) => mockAddTeamCoaches(...args),
   renameTeam: (...args: unknown[]) => mockRenameTeam(...args),
   deleteTeam: (...args: unknown[]) => mockDeleteTeam(...args),
+  validateDrafts: (...args: unknown[]) => mockValidate(...args),
 }));
 
 vi.mock('../contexts/NavigationGuardContext', () => ({
@@ -67,6 +69,7 @@ describe('TeamDetail', () => {
     mockGetClub.mockResolvedValue(club);
     mockListTeams.mockResolvedValue(teams);
     mockListMembers.mockResolvedValue(members);
+    mockValidate.mockResolvedValue([]);
   });
 
   it('shows breadcrumb, team name and counts', async () => {

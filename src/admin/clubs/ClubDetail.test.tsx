@@ -110,4 +110,10 @@ describe('ClubDetail', () => {
     expect(screen.queryByRole('dialog', { name: 'Lägg till personer' })).not.toBeInTheDocument();
     expect(within(screen.getByRole('radiogroup', { name: 'Flikar' })).getByRole('radio', { name: /Personer/ })).toHaveAttribute('aria-checked', 'true');
   });
+
+  it('lists everyone on the Personer tab', async () => {
+    renderDetail('/admin/clubs/c1?tab=people');
+    expect(await screen.findByPlaceholderText('Sök personer...')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(5);
+  });
 });

@@ -3,7 +3,10 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ChevronLeft, Pencil, UserPlus } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
 import { ClubFormModal } from './ClubFormModal';
-import { ClubDraftsTab } from './ClubDraftsTab';
+import { ClubPeopleTab, type PeopleFilter } from './ClubPeopleTab';
+import { ActionNoticeBar } from './ActionNoticeBar';
+import { useDraftChecks } from './useDraftChecks';
+import { useMemberActions } from './useMemberActions';
 import { ClubTeamsTab } from './ClubTeamsTab';
 import { AddPeopleDrawer } from './AddPeopleDrawer';
 import { SegmentedControl, StatTile, primaryButton, secondaryButton } from './club-ui';
@@ -20,6 +23,10 @@ export function ClubDetail() {
   const { club, members, teams, loading, error, reload } = useClubData(id);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [filter, setFilter] = useState<PeopleFilter>({ role: 'all', team: 'all', status: 'all' });
+  const { byMember, error: checkError } = useDraftChecks(id, members, teams);
+  const { busy, notice, setNotice, run } = useMemberActions(reload);
 
   const tab: ClubTab = searchParams.get('tab') === 'people' ? 'people' : 'teams';
   function setTab(next: ClubTab) {
@@ -74,7 +81,8 @@ export function ClubDetail() {
         <StatTile value={club.endDate} label="Slutdatum" />
       </div>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {(error || checkError) && <p className="text-sm text-red-400">{error ?? checkError}</p>}
+      <ActionNoticeBar notice={notice} onClose={() => setNotice(null)} />
 
       <SegmentedControl<ClubTab>
         ariaLabel="Flikar"
@@ -95,7 +103,21 @@ export function ClubDetail() {
           onOpenTeam={(teamId) => navigate(`/admin/clubs/${club.id}/teams/${teamId}`)}
         />
       )}
-      {tab === 'people' && <ClubDraftsTab club={club} members={members} initialRole="PLAYER" onChanged={reload} />}
+      {tab === 'people' && (
+        <ClubPeopleTab
+          club={club}
+          members={members}
+          teams={teams}
+          checks={byMember}
+          filter={filter}
+          onFilterChange={setFilter}
+          selected={selected}
+          onSelectedChange={setSelected}
+          run={run}
+          busy={busy}
+          onChanged={reload}
+        />
+      )}
 
       {adding && (
         <AddPeopleDrawer clubId={club.id} clubName={club.name} teams={teams} onClose={() => setAdding(false)} onChanged={reload} />

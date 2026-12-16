@@ -15,6 +15,7 @@ import { AddPeopleDrawer } from './AddPeopleDrawer';
 import type { ClubRole } from './club-api';
 import { useClubData } from './useClubData';
 import { useMemberActions } from './useMemberActions';
+import { useDraftChecks } from './useDraftChecks';
 
 /** Team page: coaches and players of one team (teams spec §3.4, design view 2). */
 export function TeamDetail() {
@@ -22,6 +23,7 @@ export function TeamDetail() {
   const { navigate } = useNavigationGuard();
   const { club, members, teams, loading, error, reload } = useClubData(id);
   const { busy, notice, setNotice, run } = useMemberActions(reload);
+  const { byMember } = useDraftChecks(id, members, teams);
   const [addingCoaches, setAddingCoaches] = useState(false);
   const [search, setSearch] = useState('');
   const [renaming, setRenaming] = useState(false);
@@ -126,7 +128,7 @@ export function TeamDetail() {
           members={members}
           teams={teams}
           currentTeam={team}
-          checks={new Map()}
+          checks={byMember}
           selected={selected}
           onSelectedChange={setSelected}
           run={run}

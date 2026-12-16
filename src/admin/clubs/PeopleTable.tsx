@@ -10,12 +10,13 @@ import {
   movePlayers,
   removeMember,
   resendInvitation,
+  updateDraft,
   updateMemberName,
 } from './club-api';
 import { EditNameModal } from './ClubMemberModals';
-import { RowMenu, StatusPill, type RowMenuItem } from './club-ui';
+import { RolePill, RowMenu, StatusPill, TeamChip, inputClass, type RowMenuItem } from './club-ui';
 import { checkLabel, fullName } from './club-utils';
-import { ConfirmModal, MovePlayersModal } from './TeamModals';
+import { ConfirmModal, MovePlayersModal, teamNames } from './TeamModals';
 
 export type RunAction = (action: () => Promise<OperationResult | void>, successText: string) => Promise<void>;
 
@@ -56,6 +57,40 @@ export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, 
   const chosen = selectable.filter((m) => selected.has(m.id));
   const chosenPlayers = chosen.filter((m) => m.role === 'PLAYER');
   const allSelected = selectable.length > 0 && selectable.every((m) => selected.has(m.id));
+  const clubMode = !currentTeam;
+
+  function setDraftTeam(m: ClubMember, teamId: string) {
+    void run(() => updateDraft(m.id, { teamIDs: teamId ? [teamId] : [] }), 'Laget är ändrat.');
+  }
+
+  function teamCell(m: ClubMember) {
+    if (m.status === 'DRAFT' && m.role === 'PLAYER') {
+      const hasError = (checks.get(m.id) ?? []).some((c) => c.field === 'team');
+      return (
+        <select
+          aria-label={`Lag för ${m.email}`}
+          value={(m.teamIDs ?? [])[0] ?? ''}
+          disabled={busy}
+          onChange={(e) => setDraftTeam(m, e.target.value)}
+          className={`${inputClass} py-1 ${hasError ? 'border-red-500/60 text-red-300' : ''}`}
+        >
+          <option value="">Välj lag</option>
+          {teams.map((t) => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+        </select>
+      );
+    }
+    const names = teamNames(m, teams);
+    if (!names.length) return <span className="text-stone-500">–</span>;
+    return (
+      <span className="flex flex-wrap gap-1">
+        {names.map((n) => (
+          <TeamChip key={n} name={n} />
+        ))}
+      </span>
+    );
+  }
 
   function toggle(id: string) {
     const next = new Set(selected);
@@ -143,6 +178,8 @@ export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, 
               </th>
               <th className="text-left font-medium px-3 py-3">Namn</th>
               <th className="text-left font-medium px-3 py-3">E-post</th>
+              {clubMode && <th className="text-left font-medium px-3 py-3">Roll</th>}
+              {clubMode && <th className="text-left font-medium px-3 py-3">Lag</th>}
               <th className="text-left font-medium px-3 py-3">Status</th>
               <th className="text-left font-medium px-3 py-3">Senast aktiv</th>
               <th className="w-10" />
@@ -170,6 +207,8 @@ export function PeopleTable({ club, rows, teams, currentTeam, checks, selected, 
                     {m.email || '—'}
                     {errors.length > 0 && <div className="text-xs text-red-400 mt-0.5">{checkLabel(errors[0].code)}</div>}
                   </td>
+                  {clubMode && <td className="px-3 py-2.5"><RolePill role={m.role} /></td>}
+                  {clubMode && <td className="px-3 py-2.5 min-w-[8rem]">{teamCell(m)}</td>}
                   <td className="px-3 py-2.5"><StatusPill status={m.status} /></td>
                   <td className="px-3 py-2.5 text-stone-400 tabular-nums">{formatDateTime(m.lastActiveAt)}</td>
                   <td className="px-3 py-2.5 text-right">

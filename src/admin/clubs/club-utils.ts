@@ -1,4 +1,4 @@
-import type { Club, ClubMember, DraftCheck, DraftCheckCode, MemberResult } from './club-api';
+import type { Club, ClubMember, DraftCheck, DraftCheckCode, MemberResult, Team } from './club-api';
 import { SEND_BATCH_SIZE } from './club-api';
 
 // Pure helpers for the Clubs admin. Mirrors the backend rules in
@@ -57,35 +57,17 @@ export function todayIso(now: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-/* ------------------------------ Coach lookup ------------------------------ */
-
-/** Coaches a player can be linked to: sent coaches and draft coaches. */
-export function coachCandidates(members: ClubMember[]): ClubMember[] {
-  return members
-    .filter((m) => m.role === 'COACH' && m.status !== null && m.status !== 'REMOVED')
-    .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sv'));
-}
-
-/** The coach a draft player points to (coachMemberID, else imported coach email). */
-export function resolveCoach(player: ClubMember, members: ClubMember[]): ClubMember | null {
-  const candidates = coachCandidates(members);
-  if (player.coachMemberID) return candidates.find((m) => m.id === player.coachMemberID) ?? null;
-  if (player.coachEmail) {
-    const email = normalizeEmail(player.coachEmail);
-    return candidates.find((m) => normalizeEmail(m.email) === email) ?? null;
-  }
-  return null;
-}
-
 /* ---------------------------- Draft validation ---------------------------- */
 
 /**
  * Checks that need no server data: required fields, email format, duplicates
- * in the draft list (flagged on every row after the first), missing or unknown
- * coach. "Already in this club", "belongs to another club" and "existing
- * account" come from the backend (validateDrafts).
+ * in the draft list (flagged on every row after the first), and teams: a
+ * player needs exactly one team, every team must exist in the club (teams
+ * contract §3.3). "Already in this club", "belongs to another club" and
+ * "existing account" come from the backend (validateDrafts).
  */
-export function localDraftChecks(members: ClubMember[]): DraftCheck[] {
+export function localDraftChecks(members: ClubMember[], teams: Pick<Team, 'id'>[]): DraftCheck[] {
+  const teamIds = new Set(teams.map((t) => t.id));
   const checks: DraftCheck[] = [];
   const add = (memberID: string, code: DraftCheckCode, field: string | null) =>
     checks.push({ memberID, code, severity: 'error', field });
@@ -107,10 +89,10 @@ export function localDraftChecks(members: ClubMember[]): DraftCheck[] {
     else if (!isValidEmail(email)) add(d.id, 'INVALID_EMAIL', 'email');
     else if (firstByEmail.get(email) !== d.id) add(d.id, 'DUPLICATE_IN_LIST', 'email');
 
-    if (d.role === 'PLAYER') {
-      if (!d.coachMemberID && !d.coachEmail) add(d.id, 'COACH_REQUIRED', 'coach');
-      else if (!resolveCoach(d, members)) add(d.id, 'COACH_NOT_FOUND', 'coach');
-    }
+    const ids = (d.teamIDs ?? []).filter(Boolean);
+    if (d.role === 'PLAYER' && ids.length === 0) add(d.id, 'TEAM_REQUIRED', 'team');
+    else if (d.role === 'PLAYER' && ids.length > 1) add(d.id, 'PLAYER_MULTIPLE_TEAMS', 'team');
+    else if (ids.some((id) => !teamIds.has(id))) add(d.id, 'TEAM_NOT_FOUND', 'team');
   }
   return checks;
 }
@@ -168,50 +150,61 @@ export function checkLabel(code: string): string {
 export interface SendPlan {
   coaches: ClubMember[];
   players: ClubMember[];
-  /** Draft coaches of the chosen players that aren't chosen themselves. */
-  missingDraftCoaches: ClubMember[];
 }
 
 /**
  * What "Skicka inbjudningar" will send: the chosen drafts without errors
- * (selected rows, or every draft when nothing is selected).
+ * (selected rows, or every draft when nothing is selected). There is no
+ * coaches-first rule any more: players depend on a team, not a coach.
  */
 export function planSend(members: ClubMember[], checks: DraftCheck[], selectedIds: Set<string>): SendPlan {
   const byMember = checksByMember(checks);
   const chosen = members.filter(
     (m) => m.status === 'DRAFT' && (selectedIds.size === 0 || selectedIds.has(m.id)) && !hasErrors(byMember.get(m.id)),
   );
-  const coaches = chosen.filter((m) => m.role === 'COACH');
-  const players = chosen.filter((m) => m.role === 'PLAYER');
-  const chosenIds = new Set(chosen.map((m) => m.id));
-  const missing = new Map<string, ClubMember>();
-  for (const p of players) {
-    const coach = resolveCoach(p, members);
-    if (coach && coach.status === 'DRAFT' && !chosenIds.has(coach.id) && !hasErrors(byMember.get(coach.id))) {
-      missing.set(coach.id, coach);
-    }
-  }
-  return { coaches, players, missingDraftCoaches: [...missing.values()] };
+  return { coaches: chosen.filter((m) => m.role === 'COACH'), players: chosen.filter((m) => m.role === 'PLAYER') };
 }
 
-/**
- * Member ids in send order — coaches first so players can link to a coach
- * sent in the same run — split into backend-sized batches.
- */
-export function sendBatches(coachIds: string[], playerIds: string[], size: number = SEND_BATCH_SIZE): string[][] {
-  const ordered = [...coachIds, ...playerIds];
+export interface TeamSendGroup {
+  /** null = coaches without a team. */
+  teamId: string | null;
+  name: string;
+  coaches: number;
+  players: number;
+  /** Players will be in the team but no coach will see them (warning only). */
+  missingCoach: boolean;
+}
+
+/** The send confirmation grouped per team, in team order (teams spec §3.8). */
+export function groupSendByTeam(plan: SendPlan, members: ClubMember[], teams: Pick<Team, 'id' | 'name'>[]): TeamSendGroup[] {
+  const groups: TeamSendGroup[] = [];
+  const ids = (m: ClubMember) => (m.teamIDs ?? []).filter(Boolean);
+  for (const team of teams) {
+    const coaches = plan.coaches.filter((c) => ids(c).includes(team.id)).length;
+    const players = plan.players.filter((p) => ids(p).includes(team.id)).length;
+    if (!coaches && !players) continue;
+    const sentCoaches = members.filter((m) => m.role === 'COACH' && isActive(m) && ids(m).includes(team.id)).length;
+    groups.push({ teamId: team.id, name: team.name, coaches, players, missingCoach: players > 0 && coaches + sentCoaches === 0 });
+  }
+  const noTeam = plan.coaches.filter((c) => ids(c).length === 0).length;
+  if (noTeam) groups.push({ teamId: null, name: 'Utan lag', coaches: noTeam, players: 0, missingCoach: false });
+  return groups;
+}
+
+/** Member ids split into backend-sized batches. */
+export function sendBatches(ids: string[], size: number = SEND_BATCH_SIZE): string[][] {
   const batches: string[][] = [];
-  for (let i = 0; i < ordered.length; i += size) batches.push(ordered.slice(i, i + size));
+  for (let i = 0; i < ids.length; i += size) batches.push(ids.slice(i, i + size));
   return batches;
 }
 
-/** "Skicka 1 klubbcoach- och 22 spelarinbjudningar till Kvarnby Basket?" */
+/** "Skicka 2 tränar- och 18 spelarinbjudningar till Ågrens Basketklubb?" */
 export function sendSummary(coachCount: number, playerCount: number, clubName: string): string {
-  const parts: string[] = [];
-  if (coachCount && playerCount) parts.push(`${coachCount} klubbcoach- och ${playerCount} spelarinbjudningar`);
-  else if (coachCount) parts.push(`${coachCount} ${coachCount === 1 ? 'klubbcoachinbjudan' : 'klubbcoachinbjudningar'}`);
-  else parts.push(`${playerCount} ${playerCount === 1 ? 'spelarinbjudan' : 'spelarinbjudningar'}`);
-  return `Skicka ${parts[0]} till ${clubName}?`;
+  let text: string;
+  if (coachCount && playerCount) text = `${coachCount} tränar- och ${playerCount} spelarinbjudningar`;
+  else if (coachCount) text = `${coachCount} ${coachCount === 1 ? 'tränarinbjudan' : 'tränarinbjudningar'}`;
+  else text = `${playerCount} ${playerCount === 1 ? 'spelarinbjudan' : 'spelarinbjudningar'}`;
+  return `Skicka ${text} till ${clubName}?`;
 }
 
 const RESULT_MESSAGES: Record<string, string> = {
