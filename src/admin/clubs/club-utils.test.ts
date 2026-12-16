@@ -179,3 +179,11 @@ describe('send planning', () => {
     expect(resultMessage('something else')).toBe('something else');
   });
 });
+
+describe('resultMessage for contract v0.4 codes', () => {
+  it('explains delivery failures, too many teams and a player already in a team', () => {
+    expect(resultMessage('DELIVERY_FAILED')).toBe('Flyttad, men lagets pass levererades inte – flytta igen för att försöka på nytt');
+    expect(resultMessage('TOO_MANY_TEAMS')).toBe('För många lag: högst 10 per rad');
+    expect(resultMessage('PLAYER_ALREADY_IN_TEAM')).toBe('Spelaren är redan i ett annat lag – ingen inbjudan skickades');
+  });
+});

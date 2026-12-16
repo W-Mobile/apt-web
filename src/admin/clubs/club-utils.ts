@@ -219,7 +219,9 @@ const RESULT_MESSAGES: Record<string, string> = {
   TARGET_TEAM_INVALID: 'Det valda laget går inte att flytta till',
   UNKNOWN_TEAMS: 'Filen innehåller lag som inte finns',
   TOO_MANY_ROWS: 'För många rader i ett anrop',
-  PLAYER_ALREADY_IN_TEAM: 'Spelaren är redan i ett lag',
+  PLAYER_ALREADY_IN_TEAM: 'Spelaren är redan i ett annat lag – ingen inbjudan skickades',
+  DELIVERY_FAILED: 'Flyttad, men lagets pass levererades inte – flytta igen för att försöka på nytt',
+  TOO_MANY_TEAMS: 'För många lag: högst 10 per rad',
 };
 
 /** Swedish text for a backend result/error code (comma-separated codes allowed). */
