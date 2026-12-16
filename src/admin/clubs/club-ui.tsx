@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, X } from 'lucide-react';
 import type { ClubMember, ClubRole, MemberStatus } from './club-api';
 import { initials } from './club-utils';
+import { useEscapeClose } from './useEscapeClose';
 
 // Small building blocks shared by the Clubs pages. Styled after the existing
 // admin pills (PublishBadge), segmented control (CategorySelect) and modals
@@ -136,6 +137,7 @@ export function Modal({
   footer: ReactNode;
   width?: string;
 }) {
+  useEscapeClose(onClose);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className={`bg-stone-900 rounded-2xl p-6 w-full ${width} border border-stone-700 max-h-full overflow-auto`}>

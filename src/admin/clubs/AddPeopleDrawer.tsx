@@ -5,6 +5,7 @@ import { ClubMember, ClubRole, Team, createDraft, createTeam } from './club-api'
 import { SegmentedControl, StatusPill, inputClass, secondaryButton } from './club-ui';
 import { fullName, isValidEmail, resultMessage } from './club-utils';
 import { teamNameError } from './team-utils';
+import { useEscapeClose } from './useEscapeClose';
 
 export interface AddPeopleDrawerProps {
   clubId: string;
@@ -118,6 +119,7 @@ export function AddPeopleDrawer({
   }
 
   const onEnter = (e: React.KeyboardEvent) => e.key === 'Enter' && void handleAdd();
+  useEscapeClose(onClose);
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/50">
