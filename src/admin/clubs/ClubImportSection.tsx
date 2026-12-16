@@ -7,6 +7,10 @@ import { downloadClubTemplate, parseClubFile, type ParsedClubImport } from './pa
 import { unknownTeamNames } from './team-utils';
 import { cancelButton } from './TeamNameModal';
 
+/** Limits for one import (security review): file size and total rows. */
+export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+export const MAX_IMPORT_ROWS = 2000;
+
 export interface ImportOutcome {
   imported: number;
   needsAction: number;
@@ -96,8 +100,17 @@ export function ClubImportSection({ clubId, clubName, teams, role, teamIds, onIm
   async function handleFile(f: File) {
     setFile(f);
     setParsed(null);
+    if (f.size > MAX_IMPORT_BYTES) {
+      setParsed({ rows: [], unknownRoles: 0, error: 'Filen är för stor. Max 2 MB.' });
+      return;
+    }
     try {
-      setParsed(await parseClubFile(f));
+      const result = await parseClubFile(f);
+      if (result.rows.length > MAX_IMPORT_ROWS) {
+        setParsed({ rows: [], unknownRoles: 0, error: `Filen har ${result.rows.length} rader. Max ${MAX_IMPORT_ROWS} rader per import.` });
+        return;
+      }
+      setParsed(result);
     } catch {
       setParsed({ rows: [], unknownRoles: 0, error: 'Filen kunde inte läsas. Kontrollera att det är en CSV- eller Excel-fil.' });
     }

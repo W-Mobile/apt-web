@@ -140,4 +140,23 @@ describe('ClubImportSection', () => {
     expect(await screen.findByText('Filen kunde inte läsas. Kontrollera att det är en CSV- eller Excel-fil.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Importera/ })).not.toBeInTheDocument();
   });
+
+  it('rejects a file larger than 2 MB without reading it', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    const file = csvFile('email;first_name;last_name\na@example.com;A;B');
+    Object.defineProperty(file, 'size', { value: 2 * 1024 * 1024 + 1 });
+    await user.upload(screen.getByTestId('club-import-input'), file);
+    expect(await screen.findByText('Filen är för stor. Max 2 MB.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Importera/ })).not.toBeInTheDocument();
+  });
+
+  it('rejects a file with more than 2000 rows', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    const lines = Array.from({ length: 2001 }, (_, i) => `p${i}@example.com;A;B`);
+    await user.upload(screen.getByTestId('club-import-input'), csvFile(['email;first_name;last_name', ...lines].join('\n')));
+    expect(await screen.findByText('Filen har 2001 rader. Max 2000 rader per import.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Importera/ })).not.toBeInTheDocument();
+  });
 });
