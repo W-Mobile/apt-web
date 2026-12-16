@@ -7,6 +7,7 @@ import { ClubPeopleTab, type PeopleFilter } from './ClubPeopleTab';
 import { ActionNoticeBar } from './ActionNoticeBar';
 import { useDraftChecks } from './useDraftChecks';
 import { useMemberActions } from './useMemberActions';
+import { DraftSender } from './DraftSender';
 import { ClubTeamsTab } from './ClubTeamsTab';
 import { AddPeopleDrawer } from './AddPeopleDrawer';
 import { SegmentedControl, StatTile, primaryButton, secondaryButton } from './club-ui';
@@ -24,8 +25,12 @@ export function ClubDetail() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [filter, setFilter] = useState<PeopleFilter>({ role: 'all', team: 'all', status: 'all' });
-  const { byMember, error: checkError } = useDraftChecks(id, members, teams);
+  const [filter, setFilter] = useState<PeopleFilter>(() => ({
+    role: 'all',
+    team: 'all',
+    status: (searchParams.get('status') as PeopleFilter['status'] | null) ?? 'all',
+  }));
+  const { checks, byMember, validating, error: checkError } = useDraftChecks(id, members, teams);
   const { busy, notice, setNotice, run } = useMemberActions(reload);
 
   const tab: ClubTab = searchParams.get('tab') === 'people' ? 'people' : 'teams';
@@ -118,6 +123,23 @@ export function ClubDetail() {
           onChanged={reload}
         />
       )}
+
+      <DraftSender
+        club={club}
+        members={members}
+        teams={teams}
+        checks={checks}
+        byMember={byMember}
+        validating={validating}
+        selected={selected}
+        onSent={() => setSelected(new Set())}
+        onShowErrors={() => {
+          setFilter({ role: 'all', team: 'all', status: 'NEEDS_ACTION' });
+          setTab('people');
+        }}
+        onChanged={reload}
+        onNotice={setNotice}
+      />
 
       {adding && (
         <AddPeopleDrawer clubId={club.id} clubName={club.name} teams={teams} onClose={() => setAdding(false)} onChanged={reload} />

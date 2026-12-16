@@ -203,4 +203,11 @@ describe('TeamDetail', () => {
     expect(within(drawer).getByRole('checkbox', { name: 'U18' })).toBeChecked();
     expect(screen.queryByRole('dialog', { name: 'Lägg till tränare i U18' })).not.toBeInTheDocument();
   });
+
+  it('shows a send bar for the team drafts', async () => {
+    mockListMembers.mockResolvedValue([...members, member({ id: 'd1', status: 'DRAFT' }), member({ id: 'd2', status: 'DRAFT', teamIDs: ['u16'] })]);
+    renderTeam();
+    expect(await screen.findByText('1 utkast')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Skicka inbjudningar' })).toBeInTheDocument();
+  });
 });

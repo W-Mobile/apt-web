@@ -16,6 +16,7 @@ import type { ClubRole } from './club-api';
 import { useClubData } from './useClubData';
 import { useMemberActions } from './useMemberActions';
 import { useDraftChecks } from './useDraftChecks';
+import { DraftSender } from './DraftSender';
 
 /** Team page: coaches and players of one team (teams spec §3.4, design view 2). */
 export function TeamDetail() {
@@ -23,7 +24,7 @@ export function TeamDetail() {
   const { navigate } = useNavigationGuard();
   const { club, members, teams, loading, error, reload } = useClubData(id);
   const { busy, notice, setNotice, run } = useMemberActions(reload);
-  const { byMember } = useDraftChecks(id, members, teams);
+  const { checks, byMember, validating } = useDraftChecks(id, members, teams);
   const [addingCoaches, setAddingCoaches] = useState(false);
   const [search, setSearch] = useState('');
   const [renaming, setRenaming] = useState(false);
@@ -136,6 +137,21 @@ export function TeamDetail() {
           onChanged={reload}
         />
       </section>
+
+      <DraftSender
+        club={club}
+        members={members}
+        teams={teams}
+        checks={checks}
+        byMember={byMember}
+        validating={validating}
+        selected={selected}
+        scopeIds={new Set(playersOfTeam(team.id, members).map((p) => p.id))}
+        onSent={() => setSelected(new Set())}
+        onShowErrors={() => navigate(`/admin/clubs/${club.id}?tab=people&status=NEEDS_ACTION`)}
+        onChanged={reload}
+        onNotice={setNotice}
+      />
 
       {drawerRole && (
         <AddPeopleDrawer

@@ -116,4 +116,17 @@ describe('ClubDetail', () => {
     expect(await screen.findByPlaceholderText('Sök personer...')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(5);
   });
+
+  it('shows the send bar on any tab and jumps to rows that need action', async () => {
+    mockListMembers.mockResolvedValue([member({ status: 'DRAFT', teamIDs: [], firstName: 'Hugo', lastName: 'Ek' }), member({ status: 'DRAFT', teamIDs: ['u16'] })]);
+    const user = userEvent.setup();
+    renderDetail();
+    expect(await screen.findByText('2 utkast')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '1 behöver åtgärdas' }));
+
+    expect(within(screen.getByRole('radiogroup', { name: 'Flikar' })).getByRole('radio', { name: /Personer/ })).toHaveAttribute('aria-checked', 'true');
+    expect(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Behöver åtgärdas' })).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(screen.getByText('Hugo Ek')).toBeInTheDocument();
+  });
 });
