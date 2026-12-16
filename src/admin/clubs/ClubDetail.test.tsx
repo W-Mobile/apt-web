@@ -75,10 +75,16 @@ describe('ClubDetail', () => {
     expect(screen.queryByText(/klubbcoacher/i)).not.toBeInTheDocument();
   });
 
-  it('keeps tile values on one line', async () => {
+  it('keeps tile values on one line and wraps the tiles instead', async () => {
     renderDetail();
     const value = await screen.findByText('2 · Obegränsat');
+    // Requirement 22: the value never wraps ...
     expect(value.closest('[data-testid="stat-value"]')).toHaveClass('whitespace-nowrap');
+    // ... a tile is never narrower than its value ...
+    const tiles = screen.getAllByTestId('stat-tile');
+    tiles.forEach((tile) => expect(tile).toHaveClass('min-w-fit'));
+    // ... so the row of tiles wraps when they don't fit.
+    expect(screen.getByTestId('club-tiles')).toHaveClass('flex', 'flex-wrap');
   });
 
   it('has exactly the tabs Lag and Personer, with Lag selected', async () => {

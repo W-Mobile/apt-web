@@ -98,7 +98,9 @@ export function FilterPills<T extends string>({
 
 export function StatTile({ value, label, warning }: { value: ReactNode; label: string; warning?: boolean }) {
   return (
-    <div data-testid="stat-tile" className="rounded-2xl border border-stone-800 bg-stone-900/60 px-4 py-3">
+    // min-w-fit: a tile is never narrower than its value; flex-1 + basis share
+    // the row; the parent wraps (flex-wrap) when the tiles don't fit.
+    <div data-testid="stat-tile" className="flex-1 basis-44 min-w-fit rounded-2xl border border-stone-800 bg-stone-900/60 px-4 py-3">
       {/* A value never wraps (teams spec §3.2); the tile grid wraps instead. */}
       <div data-testid="stat-value" className={`text-2xl font-bold tabular-nums whitespace-nowrap ${warning ? 'text-amber-300' : 'text-white'}`}>
         {value}

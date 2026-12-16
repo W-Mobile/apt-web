@@ -88,7 +88,7 @@ export function ClubDetail() {
         </div>
       </div>
 
-      <div data-testid="club-tiles" className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
+      <div data-testid="club-tiles" className="flex flex-wrap gap-3">
         <StatTile
           value={
             <span className="inline-flex items-center gap-2">
