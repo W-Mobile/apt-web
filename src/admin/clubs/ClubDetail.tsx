@@ -5,6 +5,7 @@ import { useNavigationGuard } from '../contexts/NavigationGuardContext';
 import { ClubFormModal } from './ClubFormModal';
 import { ClubDraftsTab } from './ClubDraftsTab';
 import { ClubTeamsTab } from './ClubTeamsTab';
+import { AddPeopleDrawer } from './AddPeopleDrawer';
 import { SegmentedControl, StatTile, primaryButton, secondaryButton } from './club-ui';
 import { countLicenses, isActive, isOverLimit, licenseLabel } from './club-utils';
 import { useClubData } from './useClubData';
@@ -18,6 +19,7 @@ export function ClubDetail() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { club, members, teams, loading, error, reload } = useClubData(id);
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const tab: ClubTab = searchParams.get('tab') === 'people' ? 'people' : 'teams';
   function setTab(next: ClubTab) {
@@ -50,7 +52,7 @@ export function ClubDetail() {
           <button type="button" onClick={() => setEditing(true)} className={`${secondaryButton} inline-flex items-center gap-2`}>
             <Pencil className="w-3.5 h-3.5" />Redigera klubb
           </button>
-          <button type="button" className={`${primaryButton} inline-flex items-center gap-2`}>
+          <button type="button" onClick={() => setAdding(true)} className={`${primaryButton} inline-flex items-center gap-2`}>
             <UserPlus className="w-4 h-4" />Lägg till personer
           </button>
         </div>
@@ -94,6 +96,10 @@ export function ClubDetail() {
         />
       )}
       {tab === 'people' && <ClubDraftsTab club={club} members={members} initialRole="PLAYER" onChanged={reload} />}
+
+      {adding && (
+        <AddPeopleDrawer clubId={club.id} clubName={club.name} teams={teams} onClose={() => setAdding(false)} onChanged={reload} />
+      )}
 
       {editing && (
         <ClubFormModal

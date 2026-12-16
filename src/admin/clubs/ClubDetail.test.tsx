@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { Club, ClubMember, Team } from './club-api';
 import { ClubDetail } from './ClubDetail';
@@ -96,5 +97,17 @@ describe('ClubDetail', () => {
     renderDetail('/admin/clubs/c1?tab=people');
     const tabs = await screen.findByRole('radiogroup', { name: 'Flikar' });
     expect(within(tabs).getByRole('radio', { name: /Personer/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('opens the add drawer over the current tab and returns to it', async () => {
+    const user = userEvent.setup();
+    renderDetail('/admin/clubs/c1?tab=people');
+    await user.click(await screen.findByRole('button', { name: 'Lägg till personer' }));
+    const drawer = screen.getByRole('dialog', { name: 'Lägg till personer' });
+    expect(within(screen.getByRole('radiogroup', { name: 'Flikar' })).getByRole('radio', { name: /Personer/ })).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(within(drawer).getByRole('button', { name: 'Stäng' }));
+    expect(screen.queryByRole('dialog', { name: 'Lägg till personer' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('radiogroup', { name: 'Flikar' })).getByRole('radio', { name: /Personer/ })).toHaveAttribute('aria-checked', 'true');
   });
 });

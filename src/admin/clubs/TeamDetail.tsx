@@ -11,6 +11,8 @@ import { isInTeam, playersOfTeam, teamStats } from './team-utils';
 import { PeopleTable } from './PeopleTable';
 import { AddCoachesModal, DeleteTeamModal, teamNames } from './TeamModals';
 import { TeamNameModal } from './TeamNameModal';
+import { AddPeopleDrawer } from './AddPeopleDrawer';
+import type { ClubRole } from './club-api';
 import { useClubData } from './useClubData';
 import { useMemberActions } from './useMemberActions';
 
@@ -24,6 +26,7 @@ export function TeamDetail() {
   const [search, setSearch] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [drawerRole, setDrawerRole] = useState<ClubRole | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   if (loading) return <p className="text-stone-400">Laddar lag...</p>;
@@ -110,7 +113,12 @@ export function TeamDetail() {
       <section aria-labelledby="team-players" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 id="team-players" className="text-base font-semibold text-white">Spelare</h3>
-          <SearchInput value={search} onChange={setSearch} placeholder="Sök spelare..." />
+          <div className="flex items-center gap-2">
+            <SearchInput value={search} onChange={setSearch} placeholder="Sök spelare..." />
+            <button type="button" onClick={() => setDrawerRole('PLAYER')} className={`${secondaryButton} inline-flex items-center gap-2 whitespace-nowrap`}>
+              <Plus className="w-4 h-4" />Lägg till spelare
+            </button>
+          </div>
         </div>
         <PeopleTable
           club={club}
@@ -126,6 +134,18 @@ export function TeamDetail() {
           onChanged={reload}
         />
       </section>
+
+      {drawerRole && (
+        <AddPeopleDrawer
+          clubId={club.id}
+          clubName={club.name}
+          teams={teams}
+          initialRole={drawerRole}
+          initialTeamIds={[team.id]}
+          onClose={() => setDrawerRole(null)}
+          onChanged={reload}
+        />
+      )}
 
       {renaming && (
         <TeamNameModal
@@ -166,6 +186,10 @@ export function TeamDetail() {
           teams={teams}
           candidates={coachCandidates}
           onCancel={() => setAddingCoaches(false)}
+          onInviteNew={() => {
+            setAddingCoaches(false);
+            setDrawerRole('COACH');
+          }}
           onConfirm={(ids) => {
             setAddingCoaches(false);
             void run(() => addTeamCoaches(team.id, ids), ids.length === 1 ? 'Tränaren är tillagd i laget.' : `${ids.length} tränare är tillagda i laget.`);

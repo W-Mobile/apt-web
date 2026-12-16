@@ -179,4 +179,25 @@ describe('TeamDetail', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Ta bort lag' }));
     await waitFor(() => expect(mockDeleteTeam).toHaveBeenCalledWith('u16', null));
   });
+
+  it('opens the drawer with role Spelare and this team preselected', async () => {
+    const user = userEvent.setup();
+    renderTeam();
+    await user.click(await screen.findByRole('button', { name: 'Lägg till spelare' }));
+    const drawer = screen.getByRole('dialog', { name: 'Lägg till personer' });
+    expect(within(drawer).getByRole('radio', { name: 'Spelare' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(drawer).getByLabelText('Lag')).toHaveValue('u18');
+    expect(screen.getByRole('heading', { name: 'U18' })).toBeInTheDocument();
+  });
+
+  it('invites a new coach to this team from the add-coach picker', async () => {
+    const user = userEvent.setup();
+    renderTeam();
+    await user.click(await screen.findByRole('button', { name: 'Lägg till tränare' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Lägg till tränare i U18' })).getByRole('button', { name: 'Bjud in ny tränare' }));
+    const drawer = screen.getByRole('dialog', { name: 'Lägg till personer' });
+    expect(within(drawer).getByRole('radio', { name: 'Tränare' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(drawer).getByRole('checkbox', { name: 'U18' })).toBeChecked();
+    expect(screen.queryByRole('dialog', { name: 'Lägg till tränare i U18' })).not.toBeInTheDocument();
+  });
 });
