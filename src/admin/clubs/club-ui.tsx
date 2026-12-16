@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, AlertCircle, Info, MoreHorizontal, X } from 'lucide-react';
-import type { ClubMember, ClubRole, DraftCheck, MemberStatus } from './club-api';
-import { checkLabel, initials } from './club-utils';
+import { MoreHorizontal, X } from 'lucide-react';
+import type { ClubMember, ClubRole, MemberStatus } from './club-api';
+import { initials } from './club-utils';
 
 // Small building blocks shared by the Clubs pages. Styled after the existing
 // admin pills (PublishBadge), segmented control (CategorySelect) and modals
@@ -31,34 +31,6 @@ export function RolePill({ role }: { role: ClubRole | null }) {
   return (
     <span className="inline-flex rounded-md bg-stone-800 border border-stone-700 px-2 py-0.5 text-xs text-stone-300">
       {role === 'COACH' ? 'Tränare' : 'Spelare'}
-    </span>
-  );
-}
-
-/** The "Kontroll" cell of a draft row: Redo, or the first error/info. */
-export function CheckCell({ checks }: { checks: DraftCheck[] | undefined }) {
-  const errors = (checks ?? []).filter((c) => c.severity === 'error');
-  const infos = (checks ?? []).filter((c) => c.severity === 'info');
-  if (errors.length) {
-    const labels = [...new Set(errors.map((c) => checkLabel(c.code)))];
-    return (
-      <span className="inline-flex items-start gap-1.5 text-xs text-red-400" title={labels.join(' · ')}>
-        <AlertCircle className="w-3.5 h-3.5 mt-px shrink-0" />
-        {labels[0]}
-        {labels.length > 1 && <span className="text-red-400/70">+{labels.length - 1}</span>}
-      </span>
-    );
-  }
-  return (
-    <span className="flex flex-col gap-0.5">
-      <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400">
-        <CheckCircle2 className="w-3.5 h-3.5" />Redo
-      </span>
-      {infos.map((c) => (
-        <span key={c.code} className="inline-flex items-start gap-1.5 text-xs text-stone-400">
-          <Info className="w-3.5 h-3.5 mt-px shrink-0" />{checkLabel(c.code)}
-        </span>
-      ))}
     </span>
   );
 }

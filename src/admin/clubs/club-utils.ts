@@ -32,10 +32,6 @@ export function countLicenses(members: ClubMember[]): number {
   return members.filter((m) => m.role === 'PLAYER' && isActive(m)).length;
 }
 
-export function countDraftPlayers(members: ClubMember[]): number {
-  return members.filter((m) => m.role === 'PLAYER' && m.status === 'DRAFT').length;
-}
-
 export function isOverLimit(club: Pick<Club, 'licenseLimit'>, used: number): boolean {
   return club.licenseLimit !== null && used > club.licenseLimit;
 }
@@ -137,8 +133,6 @@ const CHECK_LABELS: Record<DraftCheckCode, string> = {
   TEAM_REQUIRED: 'Välj lag.',
   TEAM_NOT_FOUND: 'Laget finns inte i klubben',
   PLAYER_MULTIPLE_TEAMS: 'En spelare kan bara vara i ett lag',
-  COACH_REQUIRED: 'Välj klubbcoach',
-  COACH_NOT_FOUND: 'Klubbcoachen finns inte i klubben',
 };
 
 export function checkLabel(code: string): string {
@@ -208,15 +202,11 @@ export function sendSummary(coachCount: number, playerCount: number, clubName: s
 }
 
 const RESULT_MESSAGES: Record<string, string> = {
-  COACH_NOT_SENT: 'Klubbcoachen är inte skickad',
   NOT_A_DRAFT: 'Redan skickad',
   MEMBER_NOT_FOUND: 'Raden finns inte längre',
   ACCOUNT_EXISTS_WITHOUT_USER: 'Kontot finns men saknar användarprofil – kontakta utvecklare',
-  NEW_COACH_REQUIRED: 'Välj en klubbcoach som tar över spelarna',
-  NEW_COACH_NOT_FOUND: 'Den valda klubbcoachen finns inte',
   NOT_INVITED: 'Kan bara skickas igen till inbjudna',
   ALREADY_JOINED: 'Personen har redan anslutit',
-  COACH_NOT_FOUND: 'Klubbcoachen finns inte',
   DIFFERENT_CLUB: 'Tillhör en annan klubb',
   NOT_AN_ACTIVE_PLAYER: 'Inte en aktiv spelare',
   NOT_A_COACH: 'Personen är inte tränare',

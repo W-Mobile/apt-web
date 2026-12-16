@@ -177,7 +177,7 @@ export function ClubFormModal({ club, licensesUsed = 0, activeMembers = 0, onClo
               Nytt slutdatum gäller alla {activeMembers} medlemmar. Tidigare {club.endDate}.
             </p>
           ) : (
-            <p className="text-xs text-stone-500">Slutdatumet gäller alla klubbcoacher och spelare i klubben.</p>
+            <p className="text-xs text-stone-500">Slutdatumet gäller alla tränare och spelare i klubben.</p>
           )}
         </div>
 

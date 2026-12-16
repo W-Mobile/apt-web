@@ -68,14 +68,10 @@ export interface DraftInput {
   firstName: string;
   lastName: string;
   role: ClubRole;
-  teamIDs?: string[];
-  /** @deprecated removed once the old draft tab is gone */
-  coachMemberID?: string | null;
-  /** @deprecated removed once the old draft tab is gone */
-  coachEmail?: string | null;
+  teamIDs: string[];
 }
 
-export type DraftPatch = Partial<Pick<ClubMember, 'email' | 'firstName' | 'lastName' | 'role' | 'teamIDs' | 'coachMemberID' | 'coachEmail'>>;
+export type DraftPatch = Partial<Pick<ClubMember, 'email' | 'firstName' | 'lastName' | 'role' | 'teamIDs'>>;
 
 export type DraftCheckCode =
   | 'REQUIRED'
@@ -86,10 +82,7 @@ export type DraftCheckCode =
   | 'EXISTING_ACCOUNT'
   | 'TEAM_REQUIRED'
   | 'TEAM_NOT_FOUND'
-  | 'PLAYER_MULTIPLE_TEAMS'
-  // Legacy codes, dropped with the old draft tab.
-  | 'COACH_REQUIRED'
-  | 'COACH_NOT_FOUND';
+  | 'PLAYER_MULTIPLE_TEAMS';
 
 export interface DraftCheck {
   memberID: string;
@@ -179,7 +172,6 @@ interface ClubMutations {
   adminSendClubInvitations(input: { clubID: string; memberIDs: string[] }): AmplifyResult<OperationResult>;
   adminResendClubInvitation(input: { memberID: string }): AmplifyResult<OperationResult>;
   adminRemoveClubMember(input: { memberID: string }): AmplifyResult<OperationResult>;
-  adminChangeClubCoach(input: { memberIDs: string[]; coachMemberID: string }): AmplifyResult<OperationResult>;
   adminCreateTeam(input: { clubID: string; name: string }): AmplifyResult<TeamResult>;
   adminRenameTeam(input: { teamID: string; name: string }): AmplifyResult<TeamResult>;
   adminDeleteTeam(input: { teamID: string; targetTeamID: string | null }): AmplifyResult<TeamResult>;
@@ -275,9 +267,7 @@ export async function createDraft(input: DraftInput): Promise<ClubMember> {
     email: input.email.trim().toLowerCase(),
     firstName: input.firstName.trim(),
     lastName: input.lastName.trim(),
-    teamIDs: input.teamIDs ?? [],
-    coachEmail: input.coachEmail ? input.coachEmail.trim().toLowerCase() : null,
-    coachMemberID: input.coachMemberID ?? null,
+    teamIDs: input.teamIDs,
     status: 'DRAFT',
   });
   throwOnErrors(errors);
@@ -337,13 +327,8 @@ export async function resendInvitation(memberID: string): Promise<OperationResul
   return unwrapOperation(await mutations.adminResendClubInvitation({ memberID }));
 }
 
-/** @deprecated removed with the old players tab (adminChangeClubCoach is gone in the teams contract). */
-export async function changeCoach(memberIDs: string[], coachMemberID: string): Promise<OperationResult> {
-  return unwrapOperation(await mutations.adminChangeClubCoach({ memberIDs, coachMemberID }));
-}
-
 /** Removes a member from the club. A coach's teams simply lose that coach. */
-export async function removeMember(memberID: string, _legacyNewCoachID?: string | null): Promise<OperationResult> {
+export async function removeMember(memberID: string): Promise<OperationResult> {
   return unwrapOperation(await mutations.adminRemoveClubMember({ memberID }));
 }
 
