@@ -4,7 +4,7 @@ import { ClubRole, IMPORT_BATCH_SIZE, ImportRowInput, Team, importDrafts } from 
 import { Modal, primaryButton, secondaryButton } from './club-ui';
 import { resultMessage } from './club-utils';
 import { downloadClubTemplate, parseClubFile, type ParsedClubImport } from './parseClubImport';
-import { TEAM_NAME_MAX, unknownTeamNames } from './team-utils';
+import { TEAM_NAME_MAX, splitTeamCell, teamNameKey, unknownTeamNames } from './team-utils';
 import { cancelButton } from './TeamNameModal';
 
 /** Limits for one import (security review): file size and total rows. */
@@ -18,18 +18,49 @@ export interface ImportOutcome {
   error: string | null;
 }
 
-/** Calls adminImportClubDrafts in chunks of IMPORT_BATCH_SIZE and adds up the result. */
+/** Contract v0.4 limits for TOO_MANY_TEAMS. */
+export const MAX_TEAMS_PER_ROW = 10;
+export const MAX_NEW_TEAMS_PER_CALL = 50;
+
+/**
+ * Splits rows into calls of at most IMPORT_BATCH_SIZE rows that each create at
+ * most MAX_NEW_TEAMS_PER_CALL new teams. A new team counts only in the first
+ * call that names it: later calls find it already created.
+ */
+export function planImportChunks(rows: ImportRowInput[], teams: Team[]): ImportRowInput[][] {
+  const known = new Set(teams.map((t) => teamNameKey(t.name)));
+  const chunks: ImportRowInput[][] = [];
+  let current: ImportRowInput[] = [];
+  let newInCurrent = 0;
+  for (const row of rows) {
+    const fresh = [...new Set(splitTeamCell(row.team).map(teamNameKey))].filter((k) => !known.has(k));
+    if (current.length && (current.length >= IMPORT_BATCH_SIZE || newInCurrent + fresh.length > MAX_NEW_TEAMS_PER_CALL)) {
+      chunks.push(current);
+      current = [];
+      newInCurrent = 0;
+    }
+    current.push(row);
+    newInCurrent += fresh.length;
+    fresh.forEach((k) => known.add(k));
+  }
+  if (current.length) chunks.push(current);
+  return chunks;
+}
+
+/** Calls adminImportClubDrafts chunk by chunk (planImportChunks) and adds up the result. */
 export async function importInChunks(input: {
   clubID: string;
   rows: ImportRowInput[];
+  teams: Team[];
   defaultRole: ClubRole;
   defaultTeamIDs: string[];
   createMissingTeams: boolean;
 }): Promise<ImportOutcome> {
   const outcome: ImportOutcome = { imported: 0, needsAction: 0, error: null };
-  for (let i = 0; i < input.rows.length; i += IMPORT_BATCH_SIZE) {
+  const { teams, ...request } = input;
+  for (const rows of planImportChunks(input.rows, teams)) {
     try {
-      const res = await importDrafts({ ...input, rows: input.rows.slice(i, i + IMPORT_BATCH_SIZE) });
+      const res = await importDrafts({ ...request, rows });
       if (res.status === 'error') {
         outcome.error = res.message ?? 'Okänt fel';
         break;
@@ -125,7 +156,7 @@ export function ClubImportSection({ clubId, clubName, teams, role, teamIds, onIm
     if (!parsed?.rows.length) return;
     setUnknown(null);
     setImporting(true);
-    const outcome = await importInChunks({ clubID: clubId, rows: parsed.rows, defaultRole: role, defaultTeamIDs: teamIds, createMissingTeams });
+    const outcome = await importInChunks({ clubID: clubId, rows: parsed.rows, teams, defaultRole: role, defaultTeamIDs: teamIds, createMissingTeams });
     setImporting(false);
     clear();
     onImported(outcome);
@@ -133,6 +164,13 @@ export function ClubImportSection({ clubId, clubName, teams, role, teamIds, onIm
 
   function handleImport() {
     if (!parsed?.rows.length) return;
+    const crowded = parsed.rows.findIndex((r) => splitTeamCell(r.team).length > MAX_TEAMS_PER_ROW);
+    if (crowded >= 0) {
+      const n = splitTeamCell(parsed.rows[crowded].team).length;
+      // +2: the header is row 1 in the file.
+      setParsed({ ...parsed, rows: [], error: `Rad ${crowded + 2} har ${n} lag. Högst ${MAX_TEAMS_PER_ROW} lag per rad. Rätta filen och välj den igen.` });
+      return;
+    }
     const names = unknownTeamNames(
       parsed.rows.map((r) => r.team),
       teams,

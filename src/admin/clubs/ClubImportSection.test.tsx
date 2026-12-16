@@ -40,17 +40,34 @@ describe('importInChunks', () => {
   it('sends 300 rows per call and adds up the result', async () => {
     mockImport.mockImplementation(async ({ rows }: { rows: unknown[] }) => okResult(rows.length, 1));
     const rows = Array.from({ length: 650 }, (_, i) => row(i));
-    const result = await importInChunks({ clubID: 'c1', rows, defaultRole: 'PLAYER', defaultTeamIDs: ['u16'], createMissingTeams: true });
+    const result = await importInChunks({ clubID: 'c1', rows, teams: [], defaultRole: 'PLAYER', defaultTeamIDs: ['u16'], createMissingTeams: true });
 
     expect(mockImport.mock.calls.map(([input]) => input.rows.length)).toEqual([300, 300, 50]);
     expect(mockImport.mock.calls.every(([input]) => input.createMissingTeams === true && input.defaultTeamIDs[0] === 'u16')).toBe(true);
     expect(result).toEqual({ imported: 650, needsAction: 3, error: null });
   });
 
+  it('creates at most 50 new teams per call', async () => {
+    mockImport.mockImplementation(async ({ rows }: { rows: unknown[] }) => okResult(rows.length));
+    // 120 rows, each with its own new team, plus a known team on every row.
+    const rows = Array.from({ length: 120 }, (_, i) => ({ ...row(i), team: `Nytt ${i};U16` }));
+    const known = [{ id: 'u16', clubID: 'c1', name: 'U16', createdAt: '' }];
+    const result = await importInChunks({ clubID: 'c1', rows, teams: known, defaultRole: 'PLAYER', defaultTeamIDs: [], createMissingTeams: true });
+    expect(mockImport.mock.calls.map(([input]) => input.rows.length)).toEqual([50, 50, 20]);
+    expect(result.imported).toBe(120);
+  });
+
+  it('counts a new team only in the first call that creates it', async () => {
+    mockImport.mockImplementation(async ({ rows }: { rows: unknown[] }) => okResult(rows.length));
+    const rows = Array.from({ length: 400 }, (_, i) => ({ ...row(i), team: 'Nytt lag' }));
+    await importInChunks({ clubID: 'c1', rows, teams: [], defaultRole: 'PLAYER', defaultTeamIDs: [], createMissingTeams: true });
+    expect(mockImport.mock.calls.map(([input]) => input.rows.length)).toEqual([300, 100]);
+  });
+
   it('stops at the first chunk that fails', async () => {
     mockImport.mockResolvedValueOnce(okResult(300)).mockResolvedValueOnce({ ...okResult(0), status: 'error', message: 'UNKNOWN_TEAMS', unknownTeams: ['U14'] });
     const rows = Array.from({ length: 650 }, (_, i) => row(i));
-    const result = await importInChunks({ clubID: 'c1', rows, defaultRole: 'PLAYER', defaultTeamIDs: [], createMissingTeams: false });
+    const result = await importInChunks({ clubID: 'c1', rows, teams: [], defaultRole: 'PLAYER', defaultTeamIDs: [], createMissingTeams: false });
     expect(mockImport).toHaveBeenCalledTimes(2);
     expect(result).toEqual({ imported: 300, needsAction: 0, error: 'UNKNOWN_TEAMS' });
   });
@@ -158,6 +175,16 @@ describe('ClubImportSection', () => {
     await user.upload(screen.getByTestId('club-import-input'), csvFile(['email;first_name;last_name', ...lines].join('\n')));
     expect(await screen.findByText('Filen har 2001 rader. Max 2000 rader per import.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Importera/ })).not.toBeInTheDocument();
+  });
+
+  it('rejects a row with more than 10 teams before importing', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    const eleven = Array.from({ length: 11 }, (_, i) => `L${i}`).join('|');
+    await user.upload(screen.getByTestId('club-import-input'), csvFile(`email;first_name;last_name;team\na@example.com;A;B;${eleven}`));
+    await user.click(await screen.findByRole('button', { name: 'Importera 1 rad' }));
+    expect(screen.getByText('Rad 2 har 11 lag. Högst 10 lag per rad. Rätta filen och välj den igen.')).toBeInTheDocument();
+    expect(mockImport).not.toHaveBeenCalled();
   });
 
   it('names the teams that are too long instead of offering to create them', async () => {
