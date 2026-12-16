@@ -72,22 +72,24 @@ export function ClubFormModal({ club, licensesUsed = 0, activeMembers = 0, onClo
       : `Begränsat, ${club.licenseLimit} spelare`
     : '';
 
+  // The modal renders on document.body, so the form lives inside it and the
+  // footer's submit button points at it with form=.
   return (
-    <form onSubmit={handleSubmit}>
-      <Modal
-        title={isNew ? 'Ny klubb' : 'Redigera klubb'}
-        onClose={onClose}
-        footer={
-          <>
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-stone-300 hover:text-white rounded-xl border border-stone-700">
-              Avbryt
-            </button>
-            <button type="submit" disabled={!canSave} className={primaryButton}>
-              {saving ? 'Sparar...' : isNew ? 'Skapa klubb' : 'Spara ändringar'}
-            </button>
-          </>
-        }
-      >
+    <Modal
+      title={isNew ? 'Ny klubb' : 'Redigera klubb'}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-stone-300 hover:text-white rounded-xl border border-stone-700">
+            Avbryt
+          </button>
+          <button type="submit" form="club-form" disabled={!canSave} className={primaryButton}>
+            {saving ? 'Sparar...' : isNew ? 'Skapa klubb' : 'Spara ändringar'}
+          </button>
+        </>
+      }
+    >
+      <form id="club-form" onSubmit={handleSubmit}>
         <div className="space-y-4">
           <div>
             <label htmlFor="club-name" className="block text-sm text-stone-300 mb-1">Klubbnamn</label>
@@ -177,12 +179,12 @@ export function ClubFormModal({ club, licensesUsed = 0, activeMembers = 0, onClo
               Nytt slutdatum gäller alla {activeMembers} medlemmar. Tidigare {club.endDate}.
             </p>
           ) : (
-            <p className="text-xs text-stone-500">Slutdatumet gäller alla klubbcoacher och spelare i klubben.</p>
+            <p className="text-xs text-stone-500">Slutdatumet gäller alla tränare och spelare i klubben.</p>
           )}
         </div>
 
         {error && <p className="text-xs text-red-400 mt-3">{error}</p>}
-      </Modal>
-    </form>
+      </form>
+    </Modal>
   );
 }

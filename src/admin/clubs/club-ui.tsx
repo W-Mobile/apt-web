@@ -1,7 +1,9 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, AlertCircle, Info, MoreHorizontal, X } from 'lucide-react';
-import type { ClubMember, ClubRole, DraftCheck, MemberStatus } from './club-api';
-import { checkLabel, initials } from './club-utils';
+import { createPortal } from 'react-dom';
+import { MoreHorizontal, X } from 'lucide-react';
+import type { ClubMember, ClubRole, MemberStatus } from './club-api';
+import { initials } from './club-utils';
+import { useEscapeClose } from './useEscapeClose';
 
 // Small building blocks shared by the Clubs pages. Styled after the existing
 // admin pills (PublishBadge), segmented control (CategorySelect) and modals
@@ -27,42 +29,10 @@ export function StatusPill({ status }: { status: MemberStatus | null }) {
   );
 }
 
-export function NoCoachPill() {
-  return <span className={`${PILL} text-red-300 bg-red-500/10 border-red-500/20`}>Ingen klubbcoach</span>;
-}
-
 export function RolePill({ role }: { role: ClubRole | null }) {
   return (
     <span className="inline-flex rounded-md bg-stone-800 border border-stone-700 px-2 py-0.5 text-xs text-stone-300">
-      {role === 'COACH' ? 'Klubbcoach' : 'Spelare'}
-    </span>
-  );
-}
-
-/** The "Kontroll" cell of a draft row: Redo, or the first error/info. */
-export function CheckCell({ checks }: { checks: DraftCheck[] | undefined }) {
-  const errors = (checks ?? []).filter((c) => c.severity === 'error');
-  const infos = (checks ?? []).filter((c) => c.severity === 'info');
-  if (errors.length) {
-    const labels = [...new Set(errors.map((c) => checkLabel(c.code)))];
-    return (
-      <span className="inline-flex items-start gap-1.5 text-xs text-red-400" title={labels.join(' · ')}>
-        <AlertCircle className="w-3.5 h-3.5 mt-px shrink-0" />
-        {labels[0]}
-        {labels.length > 1 && <span className="text-red-400/70">+{labels.length - 1}</span>}
-      </span>
-    );
-  }
-  return (
-    <span className="flex flex-col gap-0.5">
-      <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400">
-        <CheckCircle2 className="w-3.5 h-3.5" />Redo
-      </span>
-      {infos.map((c) => (
-        <span key={c.code} className="inline-flex items-start gap-1.5 text-xs text-stone-400">
-          <Info className="w-3.5 h-3.5 mt-px shrink-0" />{checkLabel(c.code)}
-        </span>
-      ))}
+      {role === 'COACH' ? 'Tränare' : 'Spelare'}
     </span>
   );
 }
@@ -110,8 +80,8 @@ export function FilterPills<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-xs uppercase tracking-wider text-stone-500 mr-1 w-24">{label}</span>
+    <div role="group" aria-label={label} className="flex items-center gap-2 flex-wrap">
+      <span aria-hidden="true" className="text-xs uppercase tracking-wider text-stone-500 mr-1 w-24">{label}</span>
       {options.map((opt) => (
         <button
           key={opt.value}
@@ -130,11 +100,20 @@ export function FilterPills<T extends string>({
 
 export function StatTile({ value, label, warning }: { value: ReactNode; label: string; warning?: boolean }) {
   return (
-    <div className="rounded-2xl border border-stone-800 bg-stone-900/60 px-4 py-3">
-      <div className={`text-2xl font-bold tabular-nums ${warning ? 'text-amber-300' : 'text-white'}`}>{value}</div>
+    // min-w-fit: a tile is never narrower than its value; flex-1 + basis share
+    // the row; the parent wraps (flex-wrap) when the tiles don't fit.
+    <div data-testid="stat-tile" className="flex-1 basis-44 min-w-fit rounded-2xl border border-stone-800 bg-stone-900/60 px-4 py-3">
+      {/* A value never wraps (teams spec §3.2); the tile grid wraps instead. */}
+      <div data-testid="stat-value" className={`text-2xl font-bold tabular-nums whitespace-nowrap ${warning ? 'text-amber-300' : 'text-white'}`}>
+        {value}
+      </div>
       <div className="text-xs uppercase tracking-wider text-stone-500 mt-0.5">{label}</div>
     </div>
   );
+}
+
+export function TeamChip({ name }: { name: string }) {
+  return <span className="inline-flex rounded-md bg-stone-800 border border-stone-700 px-2 py-0.5 text-xs text-stone-200 whitespace-nowrap">{name}</span>;
 }
 
 export function MemberAvatar({ member, size = 'md' }: { member: ClubMember; size?: 'sm' | 'md' | 'lg' }) {
@@ -159,7 +138,9 @@ export function Modal({
   footer: ReactNode;
   width?: string;
 }) {
-  return (
+  useEscapeClose(onClose);
+  // On the body: inside page content (e.g. space-y-*) the overlay got a top margin.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className={`bg-stone-900 rounded-2xl p-6 w-full ${width} border border-stone-700 max-h-full overflow-auto`}>
         <div className="flex items-start justify-between gap-4 mb-4">
@@ -171,7 +152,8 @@ export function Modal({
         {children}
         <div className="flex justify-end gap-3 mt-6">{footer}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
