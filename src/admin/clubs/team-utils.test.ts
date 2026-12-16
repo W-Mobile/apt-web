@@ -53,7 +53,7 @@ describe('team names', () => {
     const teams = [team('a', 'U18')];
     expect(teamNameError('   ', teams)).toBe('Ange ett lagnamn.');
     expect(teamNameError('x'.repeat(31), teams)).toBe('Lagnamnet får vara högst 30 tecken.');
-    expect(teamNameError('u18', teams)).toBe('Det finns redan ett lag som heter u18.');
+    expect(teamNameError('u18', teams)).toBe('Det finns redan ett lag som heter U18.');
     expect(teamNameError('U16', teams)).toBeNull();
   });
 

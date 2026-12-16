@@ -98,7 +98,7 @@ describe('ClubTeamsTab', () => {
     const dialog = screen.getByRole('dialog', { name: 'Nytt lag' });
     await user.type(within(dialog).getByLabelText('Lagnamn'), 'u18');
 
-    expect(within(dialog).getByText('Det finns redan ett lag som heter u18.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Det finns redan ett lag som heter U18.')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Skapa lag' })).toBeDisabled();
   });
 

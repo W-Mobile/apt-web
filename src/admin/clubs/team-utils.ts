@@ -24,7 +24,9 @@ export function teamNameError(name: string, teams: Pick<Team, 'id' | 'name'>[], 
   if (!trimmed) return 'Ange ett lagnamn.';
   if (trimmed.length > TEAM_NAME_MAX) return `Lagnamnet får vara högst ${TEAM_NAME_MAX} tecken.`;
   const key = teamNameKey(trimmed);
-  if (teams.some((t) => t.id !== ownId && teamNameKey(t.name) === key)) return `Det finns redan ett lag som heter ${trimmed}.`;
+  // Name the existing team as it is written, not as typed.
+  const existing = teams.find((t) => t.id !== ownId && teamNameKey(t.name) === key);
+  if (existing) return `Det finns redan ett lag som heter ${existing.name}.`;
   return null;
 }
 

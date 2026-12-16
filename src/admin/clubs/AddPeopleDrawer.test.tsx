@@ -119,7 +119,7 @@ describe('AddPeopleDrawer', () => {
     const { drawer } = renderDrawer();
     await user.click(within(drawer).getByRole('button', { name: '+ Nytt lag' }));
     await user.type(within(drawer).getByLabelText('Nytt lagnamn'), 'u16');
-    expect(within(drawer).getByText('Det finns redan ett lag som heter u16.')).toBeInTheDocument();
+    expect(within(drawer).getByText('Det finns redan ett lag som heter U16.')).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: 'Skapa' })).toBeDisabled();
   });
 
