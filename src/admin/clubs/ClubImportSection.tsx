@@ -18,6 +18,32 @@ export interface ImportOutcome {
   error: string | null;
 }
 
+/**
+ * The drawer's team choice for rows without a team. One team: sent as
+ * defaultTeamIDs for every row. Several teams (only possible for coaches): a
+ * player can't have several, so they are written into the team cell of coach
+ * rows only and player rows stay without team (Välj lag. in Personer).
+ */
+export function applyDrawerTeams(
+  rows: ImportRowInput[],
+  defaultRole: ClubRole,
+  teamIds: string[],
+  teams: Team[],
+): { rows: ImportRowInput[]; defaultTeamIDs: string[] } {
+  if (teamIds.length <= 1) return { rows, defaultTeamIDs: teamIds };
+  const names = teamIds
+    .map((id) => teams.find((t) => t.id === id)?.name)
+    .filter((n): n is string => Boolean(n))
+    .join(';');
+  return {
+    defaultTeamIDs: [],
+    rows: rows.map((row) => {
+      const isCoach = row.role === 'coach' || (row.role === '' && defaultRole === 'COACH');
+      return isCoach && !row.team.trim() ? { ...row, team: names } : row;
+    }),
+  };
+}
+
 /** Contract v0.4 limits for TOO_MANY_TEAMS. */
 export const MAX_TEAMS_PER_ROW = 10;
 export const MAX_NEW_TEAMS_PER_CALL = 50;
@@ -156,7 +182,8 @@ export function ClubImportSection({ clubId, clubName, teams, role, teamIds, onIm
     if (!parsed?.rows.length) return;
     setUnknown(null);
     setImporting(true);
-    const outcome = await importInChunks({ clubID: clubId, rows: parsed.rows, teams, defaultRole: role, defaultTeamIDs: teamIds, createMissingTeams });
+    const { rows, defaultTeamIDs } = applyDrawerTeams(parsed.rows, role, teamIds, teams);
+    const outcome = await importInChunks({ clubID: clubId, rows, teams, defaultRole: role, defaultTeamIDs, createMissingTeams });
     setImporting(false);
     clear();
     onImported(outcome);

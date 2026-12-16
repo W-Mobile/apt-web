@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ImportResult, Team } from './club-api';
-import { ClubImportSection, importInChunks, importOutcomeFromParams, importOutcomeParams, importSummary } from './ClubImportSection';
+import { ClubImportSection, applyDrawerTeams, importInChunks, importOutcomeFromParams, importOutcomeParams, importSummary } from './ClubImportSection';
 
 const mockImport = vi.fn();
 
@@ -33,6 +33,32 @@ function csvFile(text: string, name = 'test-2027.csv'): File {
 }
 
 const row = (i: number) => ({ email: `p${i}@example.com`, firstName: 'A', lastName: 'B', role: '', team: '' });
+
+describe('applyDrawerTeams', () => {
+  const t = [
+    { id: 'u16', clubID: 'c1', name: 'U16', createdAt: '' },
+    { id: 'u18', clubID: 'c1', name: 'U18', createdAt: '' },
+  ];
+  const r = (role: string, team = '') => ({ email: 'a@example.com', firstName: 'A', lastName: 'B', role, team }) as never;
+
+  it('uses the one selected team as default for every row', () => {
+    expect(applyDrawerTeams([r('player'), r('coach')], 'PLAYER', ['u16'], t)).toEqual({
+      rows: [r('player'), r('coach')],
+      defaultTeamIDs: ['u16'],
+    });
+  });
+
+  it('with several teams gives them only to coach rows, so a player row gets Välj lag', () => {
+    const result = applyDrawerTeams([r('player'), r('coach'), r(''), r('coach', 'Dam')], 'COACH', ['u16', 'u18'], t);
+    expect(result.defaultTeamIDs).toEqual([]);
+    expect(result.rows.map((x: { team: string }) => x.team)).toEqual(['', 'U16;U18', 'U16;U18', 'Dam']);
+  });
+
+  it('with several teams and Spelare as drawer role leaves rows without role empty', () => {
+    const result = applyDrawerTeams([r(''), r('coach')], 'PLAYER', ['u16', 'u18'], t);
+    expect(result.rows.map((x: { team: string }) => x.team)).toEqual(['', 'U16;U18']);
+  });
+});
 
 describe('importInChunks', () => {
   beforeEach(() => vi.clearAllMocks());
