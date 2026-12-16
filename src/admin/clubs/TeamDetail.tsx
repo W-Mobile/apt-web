@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { ChevronRight, Plus } from 'lucide-react';
+import { useNavigationGuard } from '../contexts/NavigationGuardContext';
+import { addTeamCoaches, removeTeamCoach } from './club-api';
+import { ActionNoticeBar } from './ActionNoticeBar';
+import { MemberAvatar, StatusPill, secondaryButton } from './club-ui';
+import { fullName, isActive } from './club-utils';
+import { isInTeam, teamStats } from './team-utils';
+import { AddCoachesModal, teamNames } from './TeamModals';
+import { useClubData } from './useClubData';
+import { useMemberActions } from './useMemberActions';
+
+/** Team page: coaches and players of one team (teams spec §3.4, design view 2). */
+export function TeamDetail() {
+  const { id = '', teamId = '' } = useParams();
+  const { navigate } = useNavigationGuard();
+  const { club, members, teams, loading, error, reload } = useClubData(id);
+  const { busy, notice, setNotice, run } = useMemberActions(reload);
+  const [addingCoaches, setAddingCoaches] = useState(false);
+
+  if (loading) return <p className="text-stone-400">Laddar lag...</p>;
+  if (!club) return <p className="text-red-400">{error ?? 'Klubben finns inte.'}</p>;
+  const team = teams.find((t) => t.id === teamId);
+  if (!team) return <p className="text-red-400">Laget finns inte.</p>;
+
+  const stats = teamStats(team.id, members);
+  const coachCandidates = members
+    .filter((m) => m.role === 'COACH' && isActive(m) && !isInTeam(m, team.id))
+    .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sv'));
+
+  return (
+    <div className="space-y-6 pb-24">
+      <div>
+        <nav aria-label="Brödsmulor" className="flex items-center gap-1 text-xs text-stone-400">
+          <button type="button" onClick={() => navigate('/admin/clubs')} className="hover:text-white">Klubbar</button>
+          <ChevronRight className="w-3 h-3" />
+          <button type="button" onClick={() => navigate(`/admin/clubs/${club.id}`)} className="hover:text-white">{club.name}</button>
+          <ChevronRight className="w-3 h-3" />
+          <span className="text-stone-300">{team.name}</span>
+        </nav>
+        <h2 className="text-xl font-bold mt-1">{team.name}</h2>
+        <p className="text-sm text-stone-400 mt-0.5">
+          {stats.playerCount} spelare · {stats.coaches.length} tränare
+        </p>
+      </div>
+
+      <ActionNoticeBar notice={notice} onClose={() => setNotice(null)} />
+
+      <section aria-labelledby="team-coaches" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 id="team-coaches" className="text-base font-semibold text-white">Tränare</h3>
+          <button type="button" onClick={() => setAddingCoaches(true)} className={`${secondaryButton} inline-flex items-center gap-2`}>
+            <Plus className="w-4 h-4" />Lägg till tränare
+          </button>
+        </div>
+        {stats.coaches.length === 0 ? (
+          <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-sm text-red-300">
+            Saknar tränare – spelarna syns inte för någon tränare förrän du lägger till en.
+          </p>
+        ) : (
+          <ul className="rounded-2xl border border-stone-800 divide-y divide-stone-800">
+            {stats.coaches.map((coach) => {
+              const others = teamNames(coach, teams, team.id);
+              return (
+                <li key={coach.id} className="flex items-center gap-3 px-4 py-3">
+                  <MemberAvatar member={coach} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium text-white">{fullName(coach)}</div>
+                    <div className="text-xs text-stone-500">{coach.email}</div>
+                  </div>
+                  <StatusPill status={coach.status} />
+                  <span className="text-xs text-stone-400 w-32">{others.length ? `Även ${others.join(', ')}` : `Bara ${team.name}`}</span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void run(() => removeTeamCoach(team.id, coach.id), `${fullName(coach)} är borttagen från ${team.name}.`)}
+                    className="text-xs text-red-400/80 hover:text-red-400"
+                  >
+                    Ta bort från laget
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="text-xs text-stone-500">Tränarna ser alla spelare i laget. Tas en tränare bort stannar spelarna kvar i laget.</p>
+      </section>
+
+      {addingCoaches && (
+        <AddCoachesModal
+          team={team}
+          teams={teams}
+          candidates={coachCandidates}
+          onCancel={() => setAddingCoaches(false)}
+          onConfirm={(ids) => {
+            setAddingCoaches(false);
+            void run(() => addTeamCoaches(team.id, ids), ids.length === 1 ? 'Tränaren är tillagd i laget.' : `${ids.length} tränare är tillagda i laget.`);
+          }}
+        />
+      )}
+    </div>
+  );
+}
