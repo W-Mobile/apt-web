@@ -193,3 +193,73 @@ export function ConfirmModal({
     </Modal>
   );
 }
+
+/**
+ * "Ta bort lag" (design view 12). A team with players (or player drafts) needs
+ * a target team; an empty team is deleted after a plain confirmation.
+ */
+export function DeleteTeamModal({
+  team,
+  teams,
+  playerCount,
+  draftCount,
+  onCancel,
+  onConfirm,
+}: {
+  team: Team;
+  teams: Team[];
+  playerCount: number;
+  draftCount: number;
+  onCancel: () => void;
+  onConfirm: (targetTeamId: string | null) => void;
+}) {
+  const [target, setTarget] = useState('');
+  const needsTarget = playerCount + draftCount > 0;
+  const others = teams.filter((t) => t.id !== team.id);
+  return (
+    <Modal
+      title={`Ta bort ${team.name}?`}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className={cancelButton}>Avbryt</button>
+          <button
+            type="button"
+            disabled={needsTarget && !target}
+            onClick={() => onConfirm(needsTarget ? target : null)}
+            className="px-4 py-2 text-sm bg-red-600 text-white rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors"
+          >
+            {needsTarget ? 'Flytta och ta bort lag' : 'Ta bort lag'}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {needsTarget ? (
+          <>
+            <p className="text-sm text-stone-400">
+              {team.name} har {playerCount} spelare{draftCount > 0 && ` och ${draftCount} utkast`}. Flytta dem till ett annat lag innan
+              laget tas bort.
+            </p>
+            {others.length ? (
+              <div>
+                <label htmlFor="delete-target" className="block text-sm text-stone-300 mb-1">Flytta spelarna till</label>
+                <select id="delete-target" value={target} onChange={(e) => setTarget(e.target.value)} className={inputClass}>
+                  <option value="">Välj lag</option>
+                  {others.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <p className="text-sm text-amber-300">Skapa ett annat lag först, så att spelarna har någonstans att ta vägen.</p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-stone-400">Laget har inga spelare.</p>
+        )}
+        <p className="text-xs text-stone-500">Tränarna stannar i klubben. Ett lag utan spelare tas bort direkt efter en bekräftelse.</p>
+      </div>
+    </Modal>
+  );
+}

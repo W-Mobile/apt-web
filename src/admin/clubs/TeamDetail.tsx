@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { SearchInput } from '../components/SearchInput';
 import { useParams } from 'react-router-dom';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useNavigationGuard } from '../contexts/NavigationGuardContext';
-import { addTeamCoaches, removeTeamCoach } from './club-api';
+import { addTeamCoaches, deleteTeam, removeTeamCoach, renameTeam } from './club-api';
 import { ActionNoticeBar } from './ActionNoticeBar';
-import { MemberAvatar, StatusPill, secondaryButton } from './club-ui';
-import { fullName, isActive } from './club-utils';
+import { MemberAvatar, RowMenu, StatusPill, secondaryButton } from './club-ui';
+import { fullName, isActive, resultMessage } from './club-utils';
 import { isInTeam, playersOfTeam, teamStats } from './team-utils';
 import { PeopleTable } from './PeopleTable';
-import { AddCoachesModal, teamNames } from './TeamModals';
+import { AddCoachesModal, DeleteTeamModal, teamNames } from './TeamModals';
+import { TeamNameModal } from './TeamNameModal';
 import { useClubData } from './useClubData';
 import { useMemberActions } from './useMemberActions';
 
@@ -21,6 +22,8 @@ export function TeamDetail() {
   const { busy, notice, setNotice, run } = useMemberActions(reload);
   const [addingCoaches, setAddingCoaches] = useState(false);
   const [search, setSearch] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   if (loading) return <p className="text-stone-400">Laddar lag...</p>;
@@ -47,7 +50,16 @@ export function TeamDetail() {
           <ChevronRight className="w-3 h-3" />
           <span className="text-stone-300">{team.name}</span>
         </nav>
-        <h2 className="text-xl font-bold mt-1">{team.name}</h2>
+        <div className="flex items-center justify-between gap-4 mt-1">
+          <h2 className="text-xl font-bold">{team.name}</h2>
+          <RowMenu
+            label="Lagmeny"
+            items={[
+              { label: 'Byt namn', icon: <Pencil className="w-4 h-4" />, onSelect: () => setRenaming(true) },
+              { label: 'Ta bort lag', icon: <Trash2 className="w-4 h-4" />, danger: true, onSelect: () => setDeleting(true) },
+            ]}
+          />
+        </div>
         <p className="text-sm text-stone-400 mt-0.5">
           {stats.playerCount} spelare · {stats.coaches.length} tränare
         </p>
@@ -114,6 +126,39 @@ export function TeamDetail() {
           onChanged={reload}
         />
       </section>
+
+      {renaming && (
+        <TeamNameModal
+          teams={teams}
+          team={team}
+          onCancel={() => setRenaming(false)}
+          onSave={async (name) => {
+            await renameTeam(team.id, name);
+            setRenaming(false);
+            setNotice({ kind: 'info', text: `Laget heter nu ${name}.` });
+            await reload();
+          }}
+        />
+      )}
+
+      {deleting && (
+        <DeleteTeamModal
+          team={team}
+          teams={teams}
+          playerCount={playersOfTeam(team.id, members).filter((p) => p.status !== 'DRAFT').length}
+          draftCount={stats.draftCount}
+          onCancel={() => setDeleting(false)}
+          onConfirm={async (target) => {
+            setDeleting(false);
+            try {
+              await deleteTeam(team.id, target);
+              navigate(`/admin/clubs/${club.id}`);
+            } catch (err) {
+              setNotice({ kind: 'error', text: resultMessage(err instanceof Error ? err.message : 'Okänt fel') });
+            }
+          }}
+        />
+      )}
 
       {addingCoaches && (
         <AddCoachesModal

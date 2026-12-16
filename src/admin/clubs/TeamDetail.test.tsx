@@ -10,6 +10,8 @@ const mockListMembers = vi.fn();
 const mockListTeams = vi.fn();
 const mockRemoveTeamCoach = vi.fn();
 const mockAddTeamCoaches = vi.fn();
+const mockRenameTeam = vi.fn();
+const mockDeleteTeam = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock('./club-api', async (importOriginal) => ({
@@ -19,6 +21,8 @@ vi.mock('./club-api', async (importOriginal) => ({
   listTeams: (...args: unknown[]) => mockListTeams(...args),
   removeTeamCoach: (...args: unknown[]) => mockRemoveTeamCoach(...args),
   addTeamCoaches: (...args: unknown[]) => mockAddTeamCoaches(...args),
+  renameTeam: (...args: unknown[]) => mockRenameTeam(...args),
+  deleteTeam: (...args: unknown[]) => mockDeleteTeam(...args),
 }));
 
 vi.mock('../contexts/NavigationGuardContext', () => ({
@@ -47,9 +51,9 @@ const members = [andreas, jonas, sara, elias, omar, leo];
 
 const ok = { status: 'ok', message: null, updatedCount: 1, licensesUsed: null, licenseLimit: null, results: [] };
 
-function renderTeam() {
+function renderTeam(teamId = 'u18') {
   return render(
-    <MemoryRouter initialEntries={['/admin/clubs/c1/teams/u18']}>
+    <MemoryRouter initialEntries={[`/admin/clubs/c1/teams/${teamId}`]}>
       <Routes>
         <Route path="/admin/clubs/:id/teams/:teamId" element={<TeamDetail />} />
       </Routes>
@@ -126,5 +130,53 @@ describe('TeamDetail', () => {
     await user.click(saraOption);
     await user.click(within(dialog).getByRole('button', { name: 'Lägg till 1 tränare' }));
     await waitFor(() => expect(mockAddTeamCoaches).toHaveBeenCalledWith('u18', ['sara']));
+  });
+
+  it('renames the team', async () => {
+    mockRenameTeam.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderTeam();
+    await user.click(await screen.findByRole('button', { name: 'Lagmeny' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Byt namn' }));
+    const dialog = screen.getByRole('dialog', { name: 'Byt namn' });
+    const input = within(dialog).getByLabelText('Lagnamn');
+    expect(input).toHaveValue('U18');
+    await user.clear(input);
+    await user.type(input, 'U19');
+    await user.click(within(dialog).getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(mockRenameTeam).toHaveBeenCalledWith('u18', 'U19'));
+  });
+
+  it('moves the players before deleting a team that has players', async () => {
+    mockDeleteTeam.mockResolvedValue({ status: 'ok', message: null, team: null, movedCount: 3 });
+    mockListMembers.mockResolvedValue([...members, member({ id: 'd1', status: 'DRAFT' })]);
+    const user = userEvent.setup();
+    renderTeam();
+    await user.click(await screen.findByRole('button', { name: 'Lagmeny' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Ta bort lag' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Ta bort U18?' });
+    expect(within(dialog).getByText('U18 har 2 spelare och 1 utkast. Flytta dem till ett annat lag innan laget tas bort.')).toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: 'Flytta och ta bort lag' });
+    expect(confirm).toBeDisabled();
+    await user.selectOptions(within(dialog).getByLabelText('Flytta spelarna till'), 'herr');
+    await user.click(confirm);
+
+    await waitFor(() => expect(mockDeleteTeam).toHaveBeenCalledWith('u18', 'herr'));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/admin/clubs/c1'));
+  });
+
+  it('deletes a team without players after a confirmation', async () => {
+    mockDeleteTeam.mockResolvedValue({ status: 'ok', message: null, team: null, movedCount: 0 });
+    mockListMembers.mockResolvedValue([andreas, jonas, elias]);
+    const user = userEvent.setup();
+    renderTeam('u16');
+    await user.click(await screen.findByRole('button', { name: 'Lagmeny' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Ta bort lag' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Ta bort U16?' });
+    expect(within(dialog).queryByLabelText('Flytta spelarna till')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Ta bort lag' }));
+    await waitFor(() => expect(mockDeleteTeam).toHaveBeenCalledWith('u16', null));
   });
 });
