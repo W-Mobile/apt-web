@@ -1,0 +1,94 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { Club, ClubMember, Team } from './club-api';
+import { ClubDetail } from './ClubDetail';
+
+const mockGetClub = vi.fn();
+const mockListMembers = vi.fn();
+const mockListTeams = vi.fn();
+const mockValidate = vi.fn();
+
+vi.mock('./club-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./club-api')>()),
+  getClub: (...args: unknown[]) => mockGetClub(...args),
+  listClubMembers: (...args: unknown[]) => mockListMembers(...args),
+  listTeams: (...args: unknown[]) => mockListTeams(...args),
+  validateDrafts: (...args: unknown[]) => mockValidate(...args),
+}));
+
+vi.mock('../contexts/NavigationGuardContext', () => ({
+  useNavigationGuard: () => ({ navigate: vi.fn(), setDirty: vi.fn() }),
+}));
+
+const club: Club = { id: 'c1', name: 'Ågrens Basketklubb', contactName: null, contactEmail: null, licenseLimit: null, startDate: '2026-09-01', endDate: '2027-05-31', createdAt: '' };
+
+let seq = 0;
+function member(fields: Partial<ClubMember>): ClubMember {
+  seq += 1;
+  return { id: `m${seq}`, clubID: 'c1', email: `p${seq}@x.se`, firstName: 'First', lastName: `Last${seq}`, role: 'PLAYER', status: 'JOINED', coachMemberID: null, coachEmail: null, teamIDs: ['u18'], userID: null, invitedAt: null, joinedAt: null, lastActiveAt: null, createdAt: '', ...fields };
+}
+
+const teams: Team[] = [
+  { id: 'u18', clubID: 'c1', name: 'U18', createdAt: '' },
+  { id: 'u16', clubID: 'c1', name: 'U16', createdAt: '' },
+];
+
+function renderDetail(path = '/admin/clubs/c1') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/admin/clubs/:id" element={<ClubDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('ClubDetail', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    seq = 0;
+    mockGetClub.mockResolvedValue(club);
+    mockListTeams.mockResolvedValue(teams);
+    mockValidate.mockResolvedValue([]);
+    mockListMembers.mockResolvedValue([
+      member({ role: 'COACH' }),
+      member({}),
+      member({ status: 'INVITED' }),
+      member({ status: 'DRAFT', teamIDs: ['u16'] }),
+    ]);
+  });
+
+  it('shows four stat tiles and no subtitle line', async () => {
+    renderDetail();
+    expect(await screen.findByRole('heading', { name: 'Ågrens Basketklubb' })).toBeInTheDocument();
+    const tiles = screen.getByTestId('club-tiles');
+    expect(within(tiles).getAllByTestId('stat-tile').map((t) => t.textContent)).toEqual([
+      '2 · ObegränsatSpelare',
+      '2Lag',
+      '1Tränare',
+      '2027-05-31Slutdatum',
+    ]);
+    expect(screen.queryByText(/klubbcoacher/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps tile values on one line', async () => {
+    renderDetail();
+    const value = await screen.findByText('2 · Obegränsat');
+    expect(value.closest('[data-testid="stat-value"]')).toHaveClass('whitespace-nowrap');
+  });
+
+  it('has exactly the tabs Lag and Personer, with Lag selected', async () => {
+    renderDetail();
+    const tabs = await screen.findByRole('radiogroup', { name: 'Flikar' });
+    const radios = within(tabs).getAllByRole('radio');
+    expect(radios.map((r) => r.textContent)).toEqual(['Lag2', 'Personer4']);
+    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('opens the tab named in the URL', async () => {
+    renderDetail('/admin/clubs/c1?tab=people');
+    const tabs = await screen.findByRole('radiogroup', { name: 'Flikar' });
+    expect(within(tabs).getByRole('radio', { name: /Personer/ })).toHaveAttribute('aria-checked', 'true');
+  });
+});

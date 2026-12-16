@@ -130,8 +130,11 @@ export function FilterPills<T extends string>({
 
 export function StatTile({ value, label, warning }: { value: ReactNode; label: string; warning?: boolean }) {
   return (
-    <div className="rounded-2xl border border-stone-800 bg-stone-900/60 px-4 py-3">
-      <div className={`text-2xl font-bold tabular-nums ${warning ? 'text-amber-300' : 'text-white'}`}>{value}</div>
+    <div data-testid="stat-tile" className="rounded-2xl border border-stone-800 bg-stone-900/60 px-4 py-3">
+      {/* A value never wraps (teams spec §3.2); the tile grid wraps instead. */}
+      <div data-testid="stat-value" className={`text-2xl font-bold tabular-nums whitespace-nowrap ${warning ? 'text-amber-300' : 'text-white'}`}>
+        {value}
+      </div>
       <div className="text-xs uppercase tracking-wider text-stone-500 mt-0.5">{label}</div>
     </div>
   );
