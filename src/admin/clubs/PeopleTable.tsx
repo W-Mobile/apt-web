@@ -4,8 +4,10 @@ import {
   Club,
   ClubMember,
   DraftCheck,
+  MemberResult,
   OperationResult,
   Team,
+  addTeamCoaches,
   deleteDrafts,
   movePlayers,
   removeMember,
@@ -305,10 +307,16 @@ export function PeopleTable({ club, rows, members, teams, currentTeam, checks, s
             setAddingToTeam(null);
             clearSelection(coaches.map((c) => c.id));
             void run(async () => {
-              for (const c of coaches) {
-                const ids = teamIdsOf(c);
-                if (!ids.includes(teamId)) await setCoachTeams(c.id, [...ids, teamId]);
+              // Sent coaches: add a link (backend keeps their other teams). Drafts
+              // keep teams on the row, so append the team there.
+              const results: MemberResult[] = [];
+              const sent = coaches.filter((c) => c.status !== 'DRAFT' && !teamIdsOf(c).includes(teamId)).map((c) => c.id);
+              if (sent.length) results.push(...((await addTeamCoaches(teamId, sent)).results ?? []));
+              for (const c of coaches.filter((x) => x.status === 'DRAFT' && !teamIdsOf(x).includes(teamId))) {
+                results.push(...((await setCoachTeams(c.id, [...teamIdsOf(c), teamId])).results ?? []));
               }
+              const failed = results.some((r) => r.status === 'error');
+              return { status: failed ? 'partial' : 'ok', message: null, updatedCount: null, licensesUsed: null, licenseLimit: null, results };
             }, `${coaches.length} tränare är tillagda i laget.`);
           }}
         />

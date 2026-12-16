@@ -12,6 +12,7 @@ const mockDeleteDrafts = vi.fn();
 const mockUpdateName = vi.fn();
 const mockSetCoachTeams = vi.fn();
 const mockUpdateDraft = vi.fn();
+const mockAddTeamCoaches = vi.fn();
 
 vi.mock('./club-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./club-api')>()),
@@ -22,6 +23,7 @@ vi.mock('./club-api', async (importOriginal) => ({
   updateMemberName: (...args: unknown[]) => mockUpdateName(...args),
   setCoachTeams: (...args: unknown[]) => mockSetCoachTeams(...args),
   updateDraft: (...args: unknown[]) => mockUpdateDraft(...args),
+  addTeamCoaches: (...args: unknown[]) => mockAddTeamCoaches(...args),
 }));
 
 const club: Club = { id: 'c1', name: 'Test Basketklubb', contactName: null, contactEmail: null, licenseLimit: null, startDate: '2026-09-01', endDate: '2027-05-31', createdAt: '' };
@@ -232,7 +234,13 @@ describe('PeopleTable (coaches, club mode)', () => {
     expect(within(dialog).getByText('Efter detta saknar Herr A tränare.')).toBeInTheDocument();
   });
 
-  it('adds selected coaches to a team, keeping their other teams', async () => {
+  it('adds sent coaches with addTeamCoaches and draft coaches by appending the team', async () => {
+    const rowError = { memberID: 'coach2', email: 'coach2@example.com', status: 'error', message: 'NOT_A_COACH' };
+    mockAddTeamCoaches.mockResolvedValue({ ...ok, status: 'partial', results: [rowError] });
+    let outcome: unknown;
+    run.mockImplementationOnce(async (action: () => Promise<unknown>) => {
+      outcome = await action();
+    });
     const user = userEvent.setup();
     render(<ClubHarness />);
     await user.click(screen.getByLabelText('Markera coach2@example.com'));
@@ -244,8 +252,11 @@ describe('PeopleTable (coaches, club mode)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Lägg till 2 tränare i lag' });
     await user.selectOptions(within(dialog).getByLabelText('Lag'), 'dam');
     await user.click(within(dialog).getByRole('button', { name: 'Lägg till' }));
-    await waitFor(() => expect(mockSetCoachTeams).toHaveBeenCalledWith('coach2', ['u18', 'dam']));
+    await waitFor(() => expect(mockAddTeamCoaches).toHaveBeenCalledWith('dam', ['coach2']));
+    expect(mockSetCoachTeams).toHaveBeenCalledTimes(1);
     expect(mockSetCoachTeams).toHaveBeenCalledWith('coach4', ['dam']);
+    // Row errors are passed on so the notice can show them.
+    await waitFor(() => expect(outcome).toMatchObject({ results: [rowError] }));
   });
 
   it('offers Ändra lag and Ta bort on a coach draft', async () => {
