@@ -28,13 +28,25 @@ vi.mock('./exercise-api', () => ({
   listAllTags: (...args: unknown[]) => mockListAllTags(...args),
 }));
 
+let mockVideoKey: string | null = null;
+
 vi.mock('../components/MediaUpload', () => ({
-  MediaUpload: ({ label, onUpload }: { label: string; onUpload: (key: string, file?: File) => void }) => (
+  MediaUpload: ({ label, onUpload, onEncodeStatusChange }: {
+    label: string;
+    onUpload: (key: string, file?: File) => void;
+    onEncodeStatusChange?: (status: string) => void;
+  }) => (
     <div>
       <span>{label}</span>
+      {onEncodeStatusChange && (
+        <>
+          <button type="button" onClick={() => onEncodeStatusChange('compressing')}>Börja komprimera</button>
+          <button type="button" onClick={() => onEncodeStatusChange('done')}>Komprimering klar</button>
+        </>
+      )}
       <button onClick={() => {
         if (label.startsWith('Video')) {
-          onUpload(`test_${label}_key`, new File(['video'], 'test.mp4', { type: 'video/mp4' }));
+          onUpload(mockVideoKey ?? `test_${label}_key`, new File(['video'], 'test.mp4', { type: 'video/mp4' }));
         } else {
           onUpload(`test_${label}_key`);
         }
@@ -100,6 +112,25 @@ describe('ExerciseForm', () => {
     expect(screen.getByLabelText(/namn/i)).toHaveValue('');
     expect(screen.getByLabelText(/utrustning/i)).toHaveValue('');
     expect(screen.getByRole('button', { name: /spara/i })).toBeInTheDocument();
+  });
+
+  it('warns but still allows saving while the video is compressing', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/exercises/new']}>
+        <Routes>
+          <Route path="/admin/exercises/new" element={<ExerciseForm />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText(/komprimeras fortfarande/i)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /börja komprimera/i }));
+
+    expect(screen.getByText(/komprimeras fortfarande/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^spara$/i })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole('button', { name: /komprimering klar/i }));
+    expect(screen.queryByText(/komprimeras fortfarande/i)).not.toBeInTheDocument();
   });
 
   it('submits new exercise and navigates back', async () => {
@@ -305,6 +336,36 @@ describe('ExerciseForm', () => {
     await waitFor(() => {
       expect(mockLinkPoster).toHaveBeenCalledWith('new-id', expect.stringContaining('exercise_poster/'));
     });
+  });
+
+  it('falls back to the compression Lambda poster when no frame can be extracted', async () => {
+    const { extractVideoFrame } = await import('../utils/extractVideoFrame');
+    vi.mocked(extractVideoFrame).mockRejectedValue(new Error('HEVC not supported'));
+    mockVideoKey = 'exercise_video/squat-ab12.mp4';
+
+    mockCreate.mockResolvedValue({ id: 'new-id', name: 'Squat', equipment: 'Barbell' });
+    mockLinkPoster.mockResolvedValue(undefined);
+    mockLinkVideo.mockResolvedValue(undefined);
+
+    render(
+      <MemoryRouter initialEntries={['/admin/exercises/new']}>
+        <Routes>
+          <Route path="/admin/exercises/new" element={<ExerciseForm />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await userEvent.type(screen.getByLabelText(/namn/i), 'Squat');
+    await userEvent.type(screen.getByLabelText(/utrustning/i), 'Barbell');
+    await userEvent.click(screen.getByTestId('upload-Video (.mp4, .mov, .webm)'));
+    await waitFor(() => expect(extractVideoFrame).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByRole('button', { name: /spara/i }));
+
+    await waitFor(() => {
+      expect(mockLinkPoster).toHaveBeenCalledWith('new-id', 'exercise_poster/squat-ab12.jpg');
+    });
+    mockVideoKey = null;
   });
 
   it('re-generates poster when a new video replaces the previous one', async () => {

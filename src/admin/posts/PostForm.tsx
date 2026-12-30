@@ -13,6 +13,7 @@ import { extractVideoFrame } from '../utils/extractVideoFrame';
 import { uploadData } from 'aws-amplify/storage';
 import { PostContentEditor } from './PostContentEditor';
 import { extractPlainText } from './postContent';
+import { encodedPosterKey } from '../components/videoEncoding';
 
 interface MediaSlot {
   id?: string;
@@ -21,6 +22,7 @@ interface MediaSlot {
   autoPosterKey: string | null;
   autoPosterPreviewUrl: string | null;
   generatingPoster: boolean;
+  videoCompressing?: boolean;
   existingVideoKey: string | null;
   existingPosterKey: string | null;
   existingVideoMediaID?: string;
@@ -112,8 +114,13 @@ export function PostForm() {
             i === index && !s.posterFileKey ? { ...s, autoPosterKey: posterKey, autoPosterPreviewUrl: previewUrl, generatingPoster: false } : i === index ? { ...s, generatingPoster: false } : s,
           ));
         } catch {
-          console.warn('Kunde inte auto-generera poster-bild');
-          setMediaSlots((prev) => prev.map((s, i) => (i === index ? { ...s, generatingPoster: false } : s)));
+          // The browser cannot decode every format (e.g. HEVC .mov) — use the
+          // poster the compression Lambda writes instead.
+          const lambdaPoster = encodedPosterKey(key);
+          if (!lambdaPoster) console.warn('Kunde inte auto-generera poster-bild');
+          setMediaSlots((prev) => prev.map((s, i) =>
+            i === index && lambdaPoster && !s.posterFileKey ? { ...s, autoPosterKey: lambdaPoster, generatingPoster: false } : i === index ? { ...s, generatingPoster: false } : s,
+          ));
         }
       }
     }
@@ -268,7 +275,11 @@ export function PostForm() {
                     label="Video (.mp4, .mov, .webm)"
                     accept="video/mp4,video/quicktime,video/webm"
                     fileKeyPrefix="post_media/"
+                    compressVideo
                     onUpload={(key, file) => handleSlotVideoUpload(i, key, file)}
+                    onEncodeStatusChange={(status) => setMediaSlots((prev) => prev.map((s, idx) => (
+                      idx === i ? { ...s, videoCompressing: status === 'compressing' } : s
+                    )))}
                     existingFileKey={!slot.videoFileKey ? slot.existingVideoKey : null}
                   />
                   <div>
@@ -289,6 +300,12 @@ export function PostForm() {
             ))}
           </div>
         </div>
+
+        {mediaSlots.some((s) => s.videoCompressing) && (
+          <p className="text-xs text-amber-500">
+            ⚠️ Videon komprimeras fortfarande. Du kan spara, men videon syns i appen först när den är klar.
+          </p>
+        )}
 
         {/* Action buttons */}
         <div className="flex gap-3 pt-2 border-t border-stone-700/50">

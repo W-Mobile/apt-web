@@ -1,6 +1,13 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { uploadData, getUrl } from 'aws-amplify/storage';
+import { uploadData, getUrl, getProperties } from 'aws-amplify/storage';
 import { Upload, Film, X, ImageIcon, Undo2, Play, Maximize2, Download } from 'lucide-react';
+import {
+  MAX_ENCODED_VIDEO_MB,
+  MAX_ENCODED_VIDEO_SECONDS,
+  encodedVideoKeys,
+  readVideoDuration,
+  waitForEncodedVideo,
+} from './videoEncoding';
 
 interface UndoSnapshot {
   fileName: string | null;
@@ -10,6 +17,8 @@ interface UndoSnapshot {
   existingKey: string | null;
 }
 
+export type EncodeStatus = 'idle' | 'compressing' | 'done' | 'failed';
+
 interface MediaUploadProps {
   label: string;
   accept: string;
@@ -18,6 +27,10 @@ interface MediaUploadProps {
   existingFileKey?: string | null;
   initialPreviewUrl?: string | null;
   maxSizeMB?: number;
+  /** Upload via the backend's compression Lambda (exercise_video/ and post_media/ only). */
+  compressVideo?: boolean;
+  /** Called whenever the compression status changes (only used with compressVideo). */
+  onEncodeStatusChange?: (status: EncodeStatus) => void;
 }
 
 function formatFileSize(bytes: number): string {
@@ -85,9 +98,11 @@ export function MediaUpload({
   existingFileKey,
   initialPreviewUrl,
   maxSizeMB,
+  compressVideo = false,
+  onEncodeStatusChange,
 }: MediaUploadProps) {
   const isImageAccept = accept.startsWith('image');
-  const sizeLimit = maxSizeMB ?? (isImageAccept ? 10 : 100);
+  const sizeLimit = maxSizeMB ?? (isImageAccept ? 10 : compressVideo ? MAX_ENCODED_VIDEO_MB : 100);
 
   const [fileName, setFileName] = useState<string | null>(null);
   const [fileSize, setFileSize] = useState<number | null>(null);
@@ -101,6 +116,18 @@ export function MediaUpload({
   const [undoSnapshot, setUndoSnapshot] = useState<UndoSnapshot | null>(null);
   const [existingPreviewUrl, setExistingPreviewUrl] = useState<string | null>(initialPreviewUrl ?? null);
   const [mediaExpanded, setMediaExpanded] = useState(false);
+  const [encodeStatus, setEncodeStatus] = useState<EncodeStatus>('idle');
+  const encodeAbortRef = useRef<AbortController | null>(null);
+  const encodeKeyRef = useRef<string | null>(null);
+  const onEncodeStatusChangeRef = useRef(onEncodeStatusChange);
+  onEncodeStatusChangeRef.current = onEncodeStatusChange;
+
+  useEffect(() => {
+    onEncodeStatusChangeRef.current?.(encodeStatus);
+  }, [encodeStatus]);
+
+  // Stop polling for a compressed video when the form goes away
+  useEffect(() => () => encodeAbortRef.current?.abort(), []);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const dragCounter = useRef(0);
@@ -167,6 +194,23 @@ export function MediaUpload({
   }, [existingFileKey, hasExisting, hasUploadedFile, initialPreviewUrl]);
 
 
+  const waitForCompression = useCallback(async (finalKey: string) => {
+    const controller = new AbortController();
+    encodeAbortRef.current = controller;
+    encodeKeyRef.current = finalKey;
+    setError(null);
+    setEncodeStatus('compressing');
+    const result = await waitForEncodedVideo(
+      () => getProperties({ path: finalKey }).then(() => true, () => false),
+      { signal: controller.signal },
+    );
+    if (result === 'done') setEncodeStatus('done');
+    if (result === 'timeout') {
+      setEncodeStatus('failed');
+      setError('Komprimeringen misslyckades eller tog för lång tid. Kontrollera igen eller ladda upp videon på nytt.');
+    }
+  }, []);
+
   const handleFile = useCallback(
     async (file: File) => {
       // Validate type
@@ -181,7 +225,21 @@ export function MediaUpload({
         return;
       }
 
+      const keys = compressVideo
+        ? encodedVideoKeys(fileKeyPrefix, file.name, crypto.randomUUID().slice(0, 8))
+        : null;
+
+      if (keys) {
+        const duration = await readVideoDuration(file);
+        if (duration !== null && duration > MAX_ENCODED_VIDEO_SECONDS) {
+          setError(`Videon är för lång (max ${MAX_ENCODED_VIDEO_SECONDS / 60} min)`);
+          return;
+        }
+      }
+
       setError(null);
+      encodeAbortRef.current?.abort();
+      setEncodeStatus('idle');
       setFileName(file.name);
       setFileSize(file.size);
       setCleared(false);
@@ -210,20 +268,24 @@ export function MediaUpload({
       setProgress(0);
 
       try {
-        const fileKey = `${fileKeyPrefix}${file.name}`;
+        const fileKey = keys?.finalKey ?? `${fileKeyPrefix}${file.name}`;
         await uploadData({
-          path: fileKey,
+          path: keys?.uploadKey ?? fileKey,
           data: file,
           options: {
+            // Admins may only write to *_uploads/, so Amplify's post-upload HEAD
+            // size check would get a 403. A full-object CRC32 replaces that check.
+            ...(keys ? { checksumAlgorithm: 'crc-32' as const } : {}),
             onProgress: ({ transferredBytes, totalBytes }) => {
               if (totalBytes) {
                 setProgress(Math.round((transferredBytes / totalBytes) * 100));
               }
             },
           },
-        });
+        }).result;
         setUploadedKey(fileKey);
         onUpload(fileKey, file);
+        if (keys) void waitForCompression(keys.finalKey);
       } catch {
         setError('Uppladdningen misslyckades. Försök igen.');
         setFileName(null);
@@ -236,11 +298,13 @@ export function MediaUpload({
         setUploading(false);
       }
     },
-    [accept, sizeLimit, fileKeyPrefix, onUpload, undoSnapshot],
+    [accept, sizeLimit, fileKeyPrefix, onUpload, undoSnapshot, compressVideo, waitForCompression],
   );
 
   function handleClear(e: React.MouseEvent) {
     e.stopPropagation();
+    encodeAbortRef.current?.abort();
+    setEncodeStatus('idle');
 
     // Snapshot current state before clearing
     const snapshot: UndoSnapshot = {
@@ -566,8 +630,25 @@ export function MediaUpload({
       )}
 
       {/* Error message */}
+      {encodeStatus === 'compressing' && (
+        <p className="text-xs text-stone-400 mt-1.5">
+          Komprimerar video… Det kan ta upp till 15 min. Du kan spara, videon syns i appen när den är klar.
+        </p>
+      )}
+      {encodeStatus === 'done' && (
+        <p className="text-xs text-stone-400 mt-1.5">Videon är komprimerad.</p>
+      )}
       {error && (
         <p className="text-xs text-red-400 mt-1.5">{error}</p>
+      )}
+      {encodeStatus === 'failed' && encodeKeyRef.current && (
+        <button
+          type="button"
+          onClick={() => void waitForCompression(encodeKeyRef.current!)}
+          className="mt-1.5 text-xs font-medium text-[#F24E1E] hover:text-[#d93d0f] transition-colors"
+        >
+          Kontrollera igen
+        </button>
       )}
     </div>
   );
