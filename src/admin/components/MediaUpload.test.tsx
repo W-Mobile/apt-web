@@ -2,6 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MediaUpload } from './MediaUpload';
+import { uploadData } from 'aws-amplify/storage';
+import { readVideoDuration, waitForEncodedVideo } from './videoEncoding';
+
+vi.mock('./videoEncoding', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./videoEncoding')>()),
+  readVideoDuration: vi.fn(() => Promise.resolve(60)),
+  waitForEncodedVideo: vi.fn(() => Promise.resolve('done')),
+}));
 
 vi.mock('aws-amplify/storage', () => ({
   uploadData: vi.fn(({ options }) => {
@@ -12,6 +20,7 @@ vi.mock('aws-amplify/storage', () => ({
     return { result: Promise.resolve({ path: 'test-key' }) };
   }),
   getUrl: vi.fn(() => Promise.resolve({ url: new URL('https://s3.example.com/preview.jpg') })),
+  getProperties: vi.fn(() => Promise.resolve({})),
 }));
 
 beforeEach(() => {
@@ -442,5 +451,154 @@ describe('MediaUpload', () => {
         expect(screen.getByText('new.mp4')).toBeInTheDocument();
       });
     });
+  });
+});
+
+describe('MediaUpload with compressVideo', () => {
+  const props = {
+    label: 'Video',
+    accept: 'video/mp4,video/quicktime,video/webm',
+    fileKeyPrefix: 'exercise_video/',
+    compressVideo: true,
+  };
+
+  function bigFile(name: string, mb: number) {
+    const file = new File(['v'], name, { type: 'video/quicktime' });
+    Object.defineProperty(file, 'size', { value: mb * 1024 * 1024 });
+    return file;
+  }
+
+  beforeEach(() => {
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue('abcd1234-0000-0000-0000-000000000000');
+  });
+
+  it('uploads to exercise_uploads and reports the final mp4 key', async () => {
+    const onUpload = vi.fn();
+    render(<MediaUpload {...props} onUpload={onUpload} />);
+
+    await userEvent.upload(screen.getByLabelText('Video'), bigFile('Knäböj.MOV', 1));
+
+    await waitFor(() => {
+      expect(onUpload).toHaveBeenCalledWith('exercise_video/knaboj-abcd1234.mp4', expect.any(File));
+    });
+    expect(uploadData).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'exercise_uploads/knaboj-abcd1234.mov' }),
+    );
+  });
+
+  it('verifies the upload with a CRC32 checksum, since admins cannot HEAD *_uploads/', async () => {
+    render(<MediaUpload {...props} onUpload={vi.fn()} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 1)] } });
+
+    await waitFor(() =>
+      expect(uploadData).toHaveBeenCalledWith(
+        expect.objectContaining({ options: expect.objectContaining({ checksumAlgorithm: 'crc-32' }) }),
+      ),
+    );
+  });
+
+  it('accepts a 600 MB video', async () => {
+    const onUpload = vi.fn();
+    render(<MediaUpload {...props} onUpload={onUpload} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 600)] } });
+
+    await waitFor(() => expect(onUpload).toHaveBeenCalled());
+  });
+
+  it('rejects a video over 600 MB', async () => {
+    render(<MediaUpload {...props} onUpload={vi.fn()} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 601)] } });
+
+    expect(await screen.findByText(/max 600 MB/)).toBeInTheDocument();
+    expect(uploadData).not.toHaveBeenCalled();
+  });
+
+  it('rejects a video longer than 7 minutes', async () => {
+    vi.mocked(readVideoDuration).mockResolvedValueOnce(7 * 60 + 1);
+    render(<MediaUpload {...props} onUpload={vi.fn()} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 10)] } });
+
+    expect(await screen.findByText(/max 7 min/)).toBeInTheDocument();
+    expect(uploadData).not.toHaveBeenCalled();
+  });
+
+  it('keeps the 100 MB limit for videos that are not compressed', () => {
+    render(<MediaUpload {...props} compressVideo={false} onUpload={vi.fn()} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 101)] } });
+
+    expect(screen.getByText(/max 100 MB/)).toBeInTheDocument();
+  });
+
+  it('waits for the upload to finish and shows an error when it fails', async () => {
+    const onUpload = vi.fn();
+    vi.mocked(uploadData).mockReturnValueOnce({
+      result: Promise.reject(new Error('network')),
+    } as unknown as ReturnType<typeof uploadData>);
+    render(<MediaUpload {...props} onUpload={onUpload} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 1)] } });
+
+    expect(await screen.findByText(/uppladdningen misslyckades/i)).toBeInTheDocument();
+    expect(onUpload).not.toHaveBeenCalled();
+  });
+
+  it('shows a compressing state until the mp4 exists', async () => {
+    let finish: (r: 'done') => void = () => {};
+    vi.mocked(waitForEncodedVideo).mockReturnValueOnce(new Promise((r) => { finish = r; }));
+    render(<MediaUpload {...props} onUpload={vi.fn()} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 1)] } });
+
+    expect(await screen.findByText(/komprimerar video/i)).toBeInTheDocument();
+    finish('done');
+    await waitFor(() => expect(screen.queryByText(/komprimerar video/i)).not.toBeInTheDocument());
+    expect(screen.getByText(/videon är komprimerad/i)).toBeInTheDocument();
+  });
+
+  it('shows an error when compression times out', async () => {
+    vi.mocked(waitForEncodedVideo).mockResolvedValueOnce('timeout');
+    render(<MediaUpload {...props} onUpload={vi.fn()} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 1)] } });
+
+    expect(await screen.findByText(/komprimeringen misslyckades/i)).toBeInTheDocument();
+  });
+
+  it('lets the admin check again after a timeout and shows done when the mp4 exists', async () => {
+    vi.mocked(waitForEncodedVideo).mockResolvedValueOnce('timeout').mockResolvedValueOnce('done');
+    render(<MediaUpload {...props} onUpload={vi.fn()} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 1)] } });
+    fireEvent.click(await screen.findByRole('button', { name: /kontrollera igen/i }));
+
+    expect(await screen.findByText(/videon är komprimerad/i)).toBeInTheDocument();
+    expect(screen.queryByText(/komprimeringen misslyckades/i)).not.toBeInTheDocument();
+    expect(waitForEncodedVideo).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports the compression status to the parent', async () => {
+    const onEncodeStatusChange = vi.fn();
+    vi.mocked(waitForEncodedVideo).mockResolvedValueOnce('timeout');
+    render(<MediaUpload {...props} onUpload={vi.fn()} onEncodeStatusChange={onEncodeStatusChange} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 1)] } });
+
+    await waitFor(() => expect(onEncodeStatusChange).toHaveBeenLastCalledWith('failed'));
+    expect(onEncodeStatusChange).toHaveBeenCalledWith('compressing');
+  });
+
+  it('does not wait for compression when compressVideo is off', async () => {
+    const onUpload = vi.fn();
+    render(<MediaUpload {...props} compressVideo={false} onUpload={onUpload} />);
+
+    fireEvent.drop(screen.getByRole('button'), { dataTransfer: { files: [bigFile('a.mov', 1)] } });
+
+    await waitFor(() => expect(onUpload).toHaveBeenCalledWith('exercise_video/a.mov', expect.any(File)));
+    expect(waitForEncodedVideo).not.toHaveBeenCalled();
   });
 });

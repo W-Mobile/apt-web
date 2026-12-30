@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MediaUpload } from '../components/MediaUpload';
 import { TagSelect } from '../components/TagSelect';
 import { CategorySelect } from '../components/CategorySelect';
+import { encodedPosterKey } from '../components/videoEncoding';
 import { getDefaultCategoryId } from '../categories/category-api';
 import { PublishToggle } from '../components/PublishControls';
 import { normalizeTags, sortTagsForCompare } from '../utils/tags';
@@ -32,6 +33,7 @@ export function ExerciseForm() {
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  const [videoCompressing, setVideoCompressing] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [videoFileKey, setVideoFileKey] = useState<string | null>(null);
   const [posterFileKey, setPosterFileKey] = useState<string | null>(null);
@@ -133,7 +135,11 @@ export function ExerciseForm() {
         // Only set if user hasn't manually uploaded a poster during the async gap
         setAutoPosterKey(posterKey);
       } catch {
-        console.warn('Kunde inte auto-generera poster-bild');
+        // The browser cannot decode every format (e.g. HEVC .mov) — use the
+        // poster the compression Lambda writes instead.
+        const lambdaPoster = encodedPosterKey(key);
+        if (lambdaPoster) setAutoPosterKey(lambdaPoster);
+        else console.warn('Kunde inte auto-generera poster-bild');
       } finally {
         setGeneratingPoster(false);
       }
@@ -193,7 +199,9 @@ export function ExerciseForm() {
             label="Video (.mp4, .mov, .webm)"
             accept="video/mp4,video/quicktime,video/webm"
             fileKeyPrefix="exercise_video/"
+            compressVideo
             onUpload={handleVideoUpload}
+            onEncodeStatusChange={(status) => setVideoCompressing(status === 'compressing')}
             existingFileKey={!videoFileKey ? existingVideoKey : null}
           />
 
@@ -209,6 +217,12 @@ export function ExerciseForm() {
             <p className="text-xs text-stone-400 mt-1">Genererar poster-bild från video...</p>
           )}
         </div>
+
+        {videoCompressing && (
+          <p className="text-xs text-amber-500">
+            ⚠️ Videon komprimeras fortfarande. Du kan spara, men videon syns i appen först när den är klar.
+          </p>
+        )}
 
         <div className="flex gap-3">
           <button type="submit" disabled={saving || !categoryID}
